@@ -1,0 +1,3961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GMES Panthers — Optical &amp; PDF Worksheet Grader Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F4F7F5;
+      color: #111315;
+    }
+    .panther-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .panther-scroll::-webkit-scrollbar-thumb {
+      background: #00843D;
+      border-radius: 9999px;
+    }
+    .panther-scroll::-webkit-scrollbar-track {
+      background: #E8F7EE;
+    }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.03); opacity: 0.85; }
+    }
+    .animate-scan-ring {
+      animation: pulseRing 1.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- ==================== TOP GMES PANTHERS HEADER ==================== -->
+  <header class="bg-[#111315] text-white border-b-4 border-[#00843D] sticky top-0 z-40 shadow-lg">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand Emblem & Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-[#00843D] border-2 border-white flex items-center justify-center shadow-md shrink-0">
+          <!-- Custom Inline SVG GMES Panther Paw Emblem -->
+          <svg viewBox="0 0 64 64" class="w-7 h-7 fill-white" aria-hidden="true">
+            <ellipse cx="15" cy="22" rx="5.5" ry="7.5" transform="rotate(-18 15 22)" />
+            <ellipse cx="26" cy="14" rx="5.5" ry="8" transform="rotate(-6 26 14)" />
+            <ellipse cx="38" cy="14" rx="5.5" ry="8" transform="rotate(6 38 14)" />
+            <ellipse cx="49" cy="22" rx="5.5" ry="7.5" transform="rotate(18 49 22)" />
+            <path d="M32 25c-9 0-17 7-17 15.5 0 5 4 8.5 8.5 8.5 3.3 0 5.5-1.8 8.5-1.8s5.2 1.8 8.5 1.8c4.5 0 8.5-3.5 8.5-8.5C49 32 41 25 32 25z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#00843D] text-white">GMES Panthers</span>
+            <span id="offlineBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#1E2226] text-[#34D399] border border-[#00843D]/60">100% Private Local</span>
+          </div>
+          <h1 class="text-sm sm:text-base font-black tracking-tight text-white leading-tight">Optical &amp; PDF Worksheet Grader Studio</h1>
+        </div>
+      </div>
+
+      <!-- Class Period Switcher & Saved Check Switcher -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Class Period Selector -->
+        <div class="flex items-center bg-[#1E2226] border border-slate-700 rounded-xl p-1">
+          <span class="text-[10px] font-black uppercase text-[#34D399] px-2">Class</span>
+          <select id="classSelect" class="bg-transparent text-white text-xs font-bold pr-2 py-1 focus:outline-none cursor-pointer"></select>
+          <button id="addClassBtn" type="button" class="px-2 py-1 rounded-lg bg-[#00843D] hover:bg-[#00632E] text-white text-[11px] font-black transition" title="Add another class period">+ Class</button>
+        </div>
+
+        <!-- Saved Check / Assignment Selector -->
+        <div class="flex items-center bg-[#1E2226] border border-[#00843D] rounded-xl p-1">
+          <span class="text-[10px] font-black uppercase text-[#34D399] px-2">Check</span>
+          <select id="examSelect" class="bg-transparent text-white text-xs font-bold pr-2 py-1 focus:outline-none cursor-pointer max-w-[180px] sm:max-w-[230px]"></select>
+          <button id="openNewCheckModalBtn" type="button" class="px-2.5 py-1 rounded-lg bg-[#00843D] hover:bg-[#00632E] text-white text-[11px] font-black flex items-center gap-1 transition" title="Create a new check by scanning a blank worksheet with your camera">
+            <i data-lucide="camera" class="w-3 h-3"></i>
+            <span>+ New Check</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Studio Actions: Backup, Chime, AirDrop Graded, AirPrint Graded, Sample Packet -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="exportBackupBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#1E2226] hover:bg-slate-800 border border-slate-700 text-xs font-bold flex items-center gap-1 transition" title="Save portable backup (.json) of all classes, rosters, and checks">
+          <i data-lucide="hard-drive-download" class="w-3.5 h-3.5 text-[#34D399]"></i>
+          <span class="hidden xl:inline">Backup</span>
+        </button>
+
+        <label for="importBackupInput" class="cursor-pointer px-2.5 py-1.5 rounded-xl bg-[#1E2226] hover:bg-slate-800 border border-slate-700 text-xs font-bold flex items-center gap-1 transition" title="Restore studio backup (.json)">
+          <i data-lucide="hard-drive-upload" class="w-3.5 h-3.5 text-[#34D399]"></i>
+          <span class="hidden xl:inline">Restore</span>
+        </label>
+        <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden" />
+
+        <button id="soundToggleBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#1E2226] hover:bg-slate-800 border border-slate-700 text-xs font-bold flex items-center gap-1 transition" title="Toggle scan chime">
+          <i data-lucide="volume-2" class="w-3.5 h-3.5 text-[#34D399]" id="soundIcon"></i>
+          <span id="soundLabel" class="hidden md:inline">Chime</span>
+        </button>
+
+        <button id="headerAirdropGradedBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#E8F7EE] text-[#111315] border-2 border-[#00843D] text-xs font-black flex items-center gap-1.5 shadow-sm transition" title="AirDrop all graded student worksheets (PDF) directly to your teacher computer">
+          <i data-lucide="send" class="w-3.5 h-3.5 text-[#00843D]"></i>
+          <span>AirDrop Graded</span>
+        </button>
+
+        <button id="headerPrintGradedPdfBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#E8F7EE] text-[#111315] border-2 border-[#00843D] text-xs font-black flex items-center gap-1.5 shadow-sm transition" title="AirPrint all graded student worksheets">
+          <i data-lucide="printer" class="w-3.5 h-3.5 text-[#00843D]"></i>
+          <span>AirPrint Graded</span>
+        </button>
+
+        <button id="quickSamplePacketBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#00843D] hover:bg-[#00632E] text-white border border-white/40 text-xs font-black flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>Test 5-Page Packet</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav id="mainTabs" class="bg-[#181B1E] border-t border-slate-800">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-5 flex items-center gap-1.5 overflow-x-auto py-1.5">
+        <button type="button" data-tab="corrector" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition whitespace-nowrap bg-[#00843D] text-white shadow">
+          <i data-lucide="file-check-2" class="w-4 h-4"></i>
+          <span>1. Graded Packets &amp; PDF Corrector</span>
+          <span id="gradedCountBadge" class="px-2 py-0.5 rounded-full bg-white text-[#111315] text-[10px] font-black">0</span>
+        </button>
+
+        <button type="button" data-tab="scanner" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition whitespace-nowrap text-slate-300 hover:bg-slate-800">
+          <i data-lucide="scan-line" class="w-4 h-4 text-[#34D399]"></i>
+          <span>2. iPad Walk-Around Scanner</span>
+        </button>
+
+        <button type="button" data-tab="key" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition whitespace-nowrap text-slate-300 hover:bg-slate-800">
+          <i data-lucide="key-round" class="w-4 h-4 text-[#34D399]"></i>
+          <span>3. Front-Load Check &amp; Key</span>
+        </button>
+
+        <button type="button" data-tab="analytics" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition whitespace-nowrap text-slate-300 hover:bg-slate-800">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 text-[#34D399]"></i>
+          <span>4. Gradebook, Standards &amp; Intervention</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Toast Notification Banner -->
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-md px-4 py-3 rounded-2xl shadow-2xl border-2 text-xs font-extrabold flex items-center gap-2.5 transition-all"></div>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4">
+
+    <!-- ==================== TAB 1: GRADED PACKETS & PDF CORRECTOR ==================== -->
+    <section id="view-corrector" class="tab-view space-y-4">
+      <!-- Action Toolbar -->
+      <div class="bg-white rounded-2xl border-2 border-[#111315] p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-black text-[#111315] flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#00843D]"></span>
+            <span id="correctorExamHeading">Unit 4 Fractions &amp; Matter Check</span>
+          </h2>
+          <p class="text-xs text-slate-600">Review red-pen stamped worksheets, tap any row on the sheet to override, or AirDrop / AirPrint packets.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <label for="pdfUploadInput" class="cursor-pointer px-3.5 py-2 rounded-xl bg-[#00843D] hover:bg-[#00632E] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span>Upload PDF / Images</span>
+          </label>
+          <input id="pdfUploadInput" type="file" accept=".pdf,image/png,image/jpeg,image/webp" multiple class="hidden" />
+
+          <button id="openWrittenSpeedGraderBtn" type="button" class="px-3 py-2 rounded-xl bg-[#E8F7EE] hover:bg-[#d2f0de] text-[#00632E] border-2 border-[#00843D] font-extrabold text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+            <span>Written Boxes (<span id="writtenBoxCountBadge">0</span>)</span>
+          </button>
+
+          <button id="downloadSampleUnmarkedGradeBtn" type="button" class="px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#111315] border border-slate-400 font-bold text-xs flex items-center gap-1 transition" title="Generates a 5-page marked student PDF (including 1 upside-down sheet) so you can test uploading">
+            <i data-lucide="file-down" class="w-3.5 h-3.5 text-[#00843D]"></i>
+            <span>Sample PDF</span>
+          </button>
+
+          <!-- Graded Worksheets: AirDrop, AirPrint & Save PDF -->
+          <div class="flex items-center gap-1 bg-[#111315] p-1 rounded-xl border border-[#111315]">
+            <span class="text-[10px] font-black uppercase tracking-wider text-[#34D399] px-1.5">Graded:</span>
+            <button id="airdropGradedPdfBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#00843D] hover:bg-[#00632E] text-white font-extrabold text-xs flex items-center gap-1 transition" title="AirDrop the stamped graded worksheets PDF to your teacher computer">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>AirDrop</span>
+            </button>
+            <button id="airPrintCorrectedBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#E8F7EE] text-[#111315] font-extrabold text-xs flex items-center gap-1 transition" title="Open iPad AirPrint for all graded worksheets">
+              <i data-lucide="printer" class="w-3.5 h-3.5 text-[#00843D]"></i>
+              <span>AirPrint</span>
+            </button>
+            <button id="exportAllCorrectedPdfBtn" type="button" class="px-2 py-1.5 rounded-lg bg-[#1E2226] hover:bg-slate-800 text-slate-200 font-bold text-xs flex items-center gap-1 transition" title="Download graded worksheets PDF file">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>PDF</span>
+            </button>
+          </div>
+
+          <!-- Intervention / Follow-Up Worksheets: AirDrop, AirPrint & Save PDF -->
+          <div class="flex items-center gap-1 bg-[#E8F7EE] p-1 rounded-xl border-2 border-[#00843D]">
+            <span class="text-[10px] font-black uppercase tracking-wider text-[#00632E] px-1.5">Intervention:</span>
+            <button id="airdropInterventionPdfBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#00843D] hover:bg-[#00632E] text-white font-extrabold text-xs flex items-center gap-1 transition" title="AirDrop the personalized intervention & enrichment worksheets PDF to your teacher computer">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>AirDrop</span>
+            </button>
+            <button id="airPrintInterventionPdfBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-[#111315] border border-[#00843D] font-extrabold text-xs flex items-center gap-1 transition" title="Open iPad AirPrint for all intervention & enrichment worksheets">
+              <i data-lucide="printer" class="w-3.5 h-3.5 text-[#00843D]"></i>
+              <span>AirPrint</span>
+            </button>
+            <button id="topCustomFollowUpBtn" type="button" class="px-2 py-1.5 rounded-lg bg-[#111315] hover:bg-black text-white font-bold text-xs flex items-center gap-1 transition" title="Download personalized intervention & enrichment PDF file">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-[#34D399]"></i>
+              <span>PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Async Batch Progress Bar -->
+      <div id="batchProgressWrap" class="hidden bg-white rounded-2xl border-2 border-[#00843D] p-3 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-black text-[#111315] mb-1.5">
+          <span id="batchProgressText">Grading page 1 of 5...</span>
+          <span id="batchProgressPct">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-[#E8F7EE] rounded-full overflow-hidden">
+          <div id="batchProgressBar" class="h-full bg-[#00843D] transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- 3-Column Corrector Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left Column: Student Packet List -->
+        <div class="lg:col-span-3 bg-white rounded-2xl border-2 border-[#111315] p-3 shadow-sm space-y-2.5">
+          <div class="flex items-center gap-1.5">
+            <input id="paperSearchInput" type="text" placeholder="Search Panther..." class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[#00843D]" />
+            <select id="paperFilterSelect" class="px-2 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50 focus:outline-none focus:border-[#00843D]">
+              <option value="all">All</option>
+              <option value="flagged">Flagged</option>
+              <option value="reteach">Reteach (&lt;85%)</option>
+              <option value="mastery">Mastery (&ge;85%)</option>
+            </select>
+          </div>
+          <div id="paperListContainer" class="space-y-1.5 max-h-[680px] overflow-y-auto panther-scroll pr-1"></div>
+        </div>
+
+        <!-- Center Column: Annotated Worksheet Preview -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border-2 border-[#111315] p-3.5 shadow-sm space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+            <div class="flex items-center gap-1.5">
+              <button id="prevPaperBtn" type="button" class="p-2 rounded-xl bg-slate-100 hover:bg-[#E8F7EE] text-[#111315] font-black transition" title="Previous student (Left Arrow)">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <div>
+                <h3 id="activePaperTitle" class="text-sm font-black text-[#111315]">No Worksheet Selected</h3>
+                <p id="activePaperSubtitle" class="text-[11px] text-slate-500 font-semibold">Upload a PDF or scan a student worksheet</p>
+              </div>
+              <button id="nextPaperBtn" type="button" class="p-2 rounded-xl bg-slate-100 hover:bg-[#E8F7EE] text-[#111315] font-black transition" title="Next student (Right Arrow)">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button id="exportSinglePdfBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#E8F7EE] hover:bg-[#d2f0de] text-[#00632E] text-xs font-extrabold flex items-center gap-1 transition">
+                <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                <span>Page PDF</span>
+              </button>
+              <button id="deletePaperBtn" type="button" class="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 transition" title="Remove this graded sheet">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 rounded-2xl p-2 flex justify-center overflow-hidden">
+            <canvas id="annotatedCanvas" width="850" height="1100" class="w-full max-w-[490px] h-auto rounded-xl bg-white shadow-lg cursor-pointer"></canvas>
+          </div>
+          <p class="text-[11px] text-center text-slate-500 font-semibold">
+            Tip: Click any question row directly on the sheet to override, or use keys <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-[10px]">&larr;</kbd> <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-[10px]">&rarr;</kbd> and <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-[10px]">F</kbd> for next flagged item.
+          </p>
+        </div>
+
+        <!-- Right Column: Combined Score, Written Box Crop & Item Breakdown -->
+        <div class="lg:col-span-4 space-y-3">
+          <!-- Combined Score Card -->
+          <div id="activeCombinedScoreCard" class="bg-[#111315] text-white rounded-2xl border-2 border-[#00843D] p-3.5 shadow-sm">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-black uppercase tracking-widest text-[#34D399]">Combined Student Score</span>
+                <div id="activeScoreFraction" class="text-2xl font-black text-white mt-0.5">0 / 10</div>
+                <div id="activeScoreBreakdownText" class="text-xs text-slate-300 font-semibold">MC: 0/10</div>
+              </div>
+              <div id="activeScorePctBadge" class="px-4 py-2 rounded-2xl bg-[#00843D] text-white text-xl font-black border-2 border-white">0%</div>
+            </div>
+          </div>
+
+          <!-- Cropped Written Box Quick Grader -->
+          <div id="activeWrittenCard" class="bg-white rounded-2xl border-2 border-[#111315] p-3.5 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-[#111315] flex items-center gap-1.5">
+                <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-[#00843D]"></i>
+                <span>Written Response Box (0–3 pts)</span>
+              </span>
+              <button id="aiSuggestActiveWrittenBtn" type="button" class="px-2 py-1 rounded-lg bg-[#E8F7EE] hover:bg-[#d2f0de] text-[#00632E] text-[11px] font-extrabold flex items-center gap-1">
+                <i data-lucide="cpu" class="w-3 h-3"></i>
+                <span>AI Suggest</span>
+              </button>
+            </div>
+            <canvas id="activeWrittenCropCanvas" width="730" height="175" class="w-full h-auto rounded-xl border border-slate-300 bg-slate-50"></canvas>
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1">
+                <button type="button" data-wscore="0" class="active-wscore-btn px-2.5 py-1 rounded-lg border text-xs font-black">0 pt</button>
+                <button type="button" data-wscore="1" class="active-wscore-btn px-2.5 py-1 rounded-lg border text-xs font-black">1 pt</button>
+                <button type="button" data-wscore="2" class="active-wscore-btn px-2.5 py-1 rounded-lg border text-xs font-black">2 pts</button>
+                <button type="button" data-wscore="3" class="active-wscore-btn px-2.5 py-1 rounded-lg border text-xs font-black">3 pts</button>
+              </div>
+              <span id="activeWrittenStatusLabel" class="text-[11px] font-bold text-slate-500">Not scored</span>
+            </div>
+          </div>
+
+          <!-- Item-by-Item Breakdown -->
+          <div class="bg-white rounded-2xl border-2 border-[#111315] p-3.5 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-xs font-black uppercase tracking-wider text-[#111315]">Item-by-Item Optical Reads</h4>
+              <span class="text-[10px] font-bold text-slate-500">Tap A–D to override</span>
+            </div>
+            <div id="itemBreakdownList" class="space-y-1.5 max-h-[380px] overflow-y-auto panther-scroll pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: IPAD WALK-AROUND LIVE SCANNER ==================== -->
+    <section id="view-scanner" class="tab-view hidden space-y-4">
+      <!-- Live Classroom Check-Off Grid -->
+      <div class="bg-white rounded-2xl border-2 border-[#111315] p-3.5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <h3 class="text-xs font-black uppercase tracking-wider text-[#111315] flex items-center gap-1.5">
+              <i data-lucide="users" class="w-4 h-4 text-[#00843D]"></i>
+              <span>Live Classroom Check-Off Grid (Tap any student to assign next scan)</span>
+            </h3>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-extrabold">
+            <span id="checkoffSummaryText" class="text-[#00843D]">0 / 5 Graded</span>
+            <button id="clearTargetStudentBtn" type="button" class="hidden px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-black">Clear Manual Target</button>
+          </div>
+        </div>
+        <div id="classroomCheckoffGrid" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Camera Feed & HUD -->
+        <div class="lg:col-span-8 bg-[#111315] text-white rounded-2xl border-2 border-[#00843D] p-4 shadow-lg space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="camStatusDot" class="w-3 h-3 rounded-full bg-slate-500"></span>
+              <span id="camStatusBadge" class="text-xs font-black uppercase tracking-wider text-[#34D399]">Scanner Standby — Hold iPad Over Student Sheet</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="startCamBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#00843D] hover:bg-[#00632E] text-white text-xs font-black flex items-center gap-1.5 shadow transition">
+                <i data-lucide="video" class="w-4 h-4"></i>
+                <span>Start Real Camera</span>
+              </button>
+              <button id="stopCamBtn" type="button" class="hidden px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black flex items-center gap-1.5 transition">
+                <i data-lucide="video-off" class="w-4 h-4"></i>
+                <span>Stop</span>
+              </button>
+
+              <!-- Native iPad Offline Camera Snap (Works even from file:// in iPad Files app!) -->
+              <label for="offlineCameraInput" class="cursor-pointer px-3 py-2 rounded-xl bg-white hover:bg-[#E8F7EE] text-[#111315] text-xs font-black flex items-center gap-1.5 transition" title="Works 100% offline directly from iPad Files app">
+                <i data-lucide="camera" class="w-4 h-4 text-[#00843D]"></i>
+                <span>iPad Offline Snap</span>
+              </label>
+              <input id="offlineCameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+
+              <button id="scannerScanBlankBtn" type="button" class="px-3 py-2 rounded-xl bg-[#1E2226] hover:bg-slate-800 text-[#34D399] border border-[#00843D] text-xs font-black flex items-center gap-1.5 transition">
+                <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+                <span>Scan Blank Check</span>
+              </button>
+
+              <button id="simScanBtn" type="button" class="px-3 py-2 rounded-xl bg-[#1E2226] hover:bg-slate-800 text-white border border-slate-600 text-xs font-black flex items-center gap-1.5 transition">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#34D399]"></i>
+                <span>Simulate Desk Scan</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Viewfinder Box -->
+          <div class="relative rounded-2xl overflow-hidden bg-black border-2 border-slate-800 aspect-[4/3] max-h-[560px] flex items-center justify-center">
+            <video id="camVideo" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+            <canvas id="camOverlayCanvas" width="800" height="600" class="w-full h-full object-contain"></canvas>
+
+            <!-- Instant Flash Grade Banner -->
+            <div id="scanFlashBanner" class="hidden absolute inset-x-4 top-4 rounded-2xl bg-[#00843D]/95 border-2 border-white text-white p-3.5 shadow-2xl flex items-center justify-between">
+              <div>
+                <div class="text-[10px] font-black uppercase tracking-widest text-[#E8F7EE]">Graded &amp; Recorded!</div>
+                <div id="scanFlashName" class="text-base font-black">Maya Lin (#01)</div>
+                <div id="scanFlashDetail" class="text-xs font-semibold text-[#E8F7EE]">Lift iPad to reset for next desk</div>
+              </div>
+              <div id="scanFlashScore" class="text-2xl font-black px-3.5 py-1.5 rounded-xl bg-[#111315] border border-white">10/10 · 100%</div>
+            </div>
+          </div>
+
+          <!-- Focus / Corner Lock Stability Progress Bar -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-300">
+              <span id="snapHintText">Hold iPad steady over worksheet — auto-snaps when focused &amp; locked</span>
+              <span id="snapPctText">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="snapProgressBar" class="h-full bg-[#34D399] transition-all duration-100" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scanner Settings & Recent Live Captures -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-white rounded-2xl border-2 border-[#111315] p-4 shadow-sm space-y-3">
+            <h3 class="text-sm font-black text-[#111315] flex items-center gap-2">
+              <i data-lucide="sliders" class="w-4 h-4 text-[#00843D]"></i>
+              <span>Hands-Free Walk-Around Settings</span>
+            </h3>
+
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#E8F7EE] border border-[#00843D]/30 cursor-pointer">
+              <input id="autoSnapChk" type="checkbox" checked class="mt-0.5 accent-[#00843D] w-4 h-4" />
+              <div>
+                <div class="text-xs font-black text-[#111315]">Auto-Snap on Focus / 4-Corner Lock</div>
+                <div class="text-[11px] text-slate-600">No shutter tap needed—captures automatically when sheet is sharp &amp; steady.</div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input id="walkAroundResetChk" type="checkbox" checked class="mt-0.5 accent-[#00843D] w-4 h-4" />
+              <div>
+                <div class="text-xs font-black text-[#111315]">iPad Walk-Around Auto-Reset</div>
+                <div class="text-[11px] text-slate-600">Automatically arms for the next student as soon as you lift the iPad off the desk.</div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input id="dupGuardChk" type="checkbox" checked class="mt-0.5 accent-[#00843D] w-4 h-4" />
+              <div>
+                <div class="text-xs font-black text-[#111315]">Duplicate-Scan Guard</div>
+                <div class="text-[11px] text-slate-600">Asks before overwriting if the same student is scanned twice.</div>
+              </div>
+            </label>
+          </div>
+
+          <div class="bg-white rounded-2xl border-2 border-[#111315] p-4 shadow-sm">
+            <h3 class="text-xs font-black uppercase tracking-wider text-[#111315] mb-2">Recent Live Desk Scans</h3>
+            <div id="liveScanLogList" class="space-y-1.5 max-h-[300px] overflow-y-auto panther-scroll"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: FRONT-LOAD CHECK, KEY & PRINTABLE SHEETS ==================== -->
+    <section id="view-key" class="tab-view hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left 7 Columns: Assessment Setup, Printable Packets & Answer Key -->
+        <div class="lg:col-span-7 space-y-4">
+          <!-- Check Configuration & Front-Load Card -->
+          <div class="bg-white rounded-2xl border-2 border-[#111315] p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm sm:text-base font-black text-[#111315] flex items-center gap-2">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-[#00843D]"></i>
+                <span>Check Configuration &amp; Front-Load Worksheet</span>
+              </h2>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="tab3ScanBlankCamBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#00843D] hover:bg-[#00632E] text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition">
+                  <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                  <span>Scan Blank by Camera</span>
+                </button>
+
+                <label for="frontLoadMathInput" class="cursor-pointer px-3 py-1.5 rounded-xl bg-[#E8F7EE] hover:bg-[#d2f0de] text-[#00632E] border border-[#00843D] text-xs font-black flex items-center gap-1.5 transition">
+                  <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                  <span>Front-Load PDF / Image</span>
+                </label>
+                <input id="frontLoadMathInput" type="file" accept=".pdf,image/*" class="hidden" />
+
+                <button id="pasteGeminiKeyBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#111315] hover:bg-black text-white text-xs font-black flex items-center gap-1.5 transition" title="Paste the GMES-KEY line from your Gemini Worksheet Task to auto-fill all answers and standards">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#34D399]"></i>
+                  <span>Paste Gemini Key</span>
+                </button>
+
+                <label for="autoKeyUploadInput" class="cursor-pointer px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#111315] text-xs font-extrabold flex items-center gap-1.5 transition" title="Upload a filled-in teacher answer sheet to read the key automatically">
+                  <i data-lucide="scan" class="w-3.5 h-3.5 text-[#00843D]"></i>
+                  <span>Read Key Sheet</span>
+                </label>
+                <input id="autoKeyUploadInput" type="file" accept=".pdf,image/*" class="hidden" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              <div class="sm:col-span-2">
+                <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Check / Worksheet Title</label>
+                <input id="examTitleInput" type="text" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 focus:border-[#00843D] focus:outline-none text-xs font-extrabold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Questions</label>
+                <select id="examQCountSelect" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-300 text-xs font-extrabold bg-white">
+                  <option value="5">5 Questions</option>
+                  <option value="8">8 Questions</option>
+                  <option value="10" selected>10 Questions</option>
+                  <option value="12">12 Questions</option>
+                  <option value="15">15 Questions</option>
+                  <option value="20">20 Questions</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Choices</label>
+                <select id="examSchemaSelect" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-300 text-xs font-extrabold bg-white">
+                  <option value="ABCD">A – D</option>
+                  <option value="ABCDE">A – E</option>
+                  <option value="TF">True / False</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Written Box</label>
+                <select id="examWrittenBoxSelect" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-300 text-xs font-extrabold bg-white">
+                  <option value="on">Show Box</option>
+                  <option value="off">Bubbles Only</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-black text-slate-600">Tier Dots:</span>
+                <select id="examDotsSelect" class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                  <option value="off">Off</option>
+                  <option value="on">On (1–3 Dots)</option>
+                </select>
+              </div>
+
+              <!-- Printable GMES Panthers Sheet Buttons -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="downloadRosterPdfBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#00843D] hover:bg-[#00632E] text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                  <span>Class Packet (Pre-Named)</span>
+                </button>
+                <button id="downloadBlankPdfBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#E8F7EE] text-[#111315] border border-[#00843D] text-xs font-extrabold flex items-center gap-1 transition">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5 text-[#00843D]"></i>
+                  <span>Blank Sheet</span>
+                </button>
+                <button id="downloadAnswerKeyPdfBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#111315] text-xs font-extrabold flex items-center gap-1 transition">
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-[#00843D]"></i>
+                  <span>Teacher Key</span>
+                </button>
+                <button id="downloadCalibrationPdfBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#111315] text-xs font-extrabold flex items-center gap-1 transition" title="Print a 1-page camera & printer calibration test sheet">
+                  <i data-lucide="crosshair" class="w-3.5 h-3.5 text-[#00843D]"></i>
+                  <span>Test Sheet</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Answer Key, Standards Tags & Problem Bank -->
+          <div class="bg-white rounded-2xl border-2 border-[#111315] p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-black text-[#111315]">Answer Key, Standards &amp; Reteach Problem Bank</h3>
+                <p class="text-[11px] text-slate-600">Set correct bubble(s), point weight, standard code, and worked sample explanation for custom intervention sheets.</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="randomizeKeyBtn" type="button" class="px-2.5 py-1 rounded-lg bg-[#E8F7EE] hover:bg-[#d2f0de] text-[#00632E] text-xs font-extrabold">Balanced Key</button>
+                <button id="allAKeyBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-extrabold">All B</button>
+              </div>
+            </div>
+            <div id="answerKeyRows" class="space-y-2 max-h-[580px] overflow-y-auto panther-scroll pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Right 5 Columns: Any-PDF Visual Mapper & Live Sheet Preview -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border-2 border-[#111315] p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-black text-[#111315] flex items-center gap-1.5">
+                <i data-lucide="map-pin" class="w-4 h-4 text-[#00843D]"></i>
+                <span>Any-PDF Visual Mapper &amp; Sheet Preview</span>
+              </h3>
+              <p class="text-[11px] text-slate-600">Use standard GMES Panther sheets OR map bubbles onto Gemini / existing PDFs.</p>
+            </div>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#E8F7EE] border border-[#00843D] cursor-pointer text-xs font-black text-[#00632E]">
+              <input id="customMapActiveChk" type="checkbox" class="accent-[#00843D]" />
+              <span>Custom Any-PDF Mode</span>
+            </label>
+          </div>
+
+          <!-- Custom Any-PDF Controls -->
+          <div id="customSlidersPanel" class="hidden p-3 rounded-2xl bg-slate-50 border border-slate-300 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <label for="customBgPdfInput" class="cursor-pointer px-2.5 py-1.5 rounded-xl bg-[#111315] text-white text-xs font-extrabold flex items-center gap-1">
+                <i data-lucide="image-plus" class="w-3.5 h-3.5 text-[#34D399]"></i>
+                <span>Load Worksheet PDF/Img</span>
+              </label>
+              <input id="customBgPdfInput" type="file" accept=".pdf,image/*" class="hidden" />
+
+              <button id="applyGeminiPresetBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#00843D] hover:bg-[#00632E] text-white text-xs font-black flex items-center gap-1" title="Snap bubbles to the right-hand Designated Answer Strip used by your Gemini Worksheet Skill">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>Gemini Strip Preset</span>
+              </button>
+
+              <select id="savedLayoutSelect" class="px-2 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                <option value="">Saved Layouts...</option>
+              </select>
+
+              <button id="saveCustomLayoutBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white border border-[#00843D] text-[#00632E] text-xs font-extrabold">Save Layout</button>
+              <button id="resetStandardSheetBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-200 text-xs font-bold">Reset</button>
+            </div>
+
+            <!-- Click-to-Pin Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-white border border-[#00843D]/40">
+              <label class="flex items-center gap-1.5 text-xs font-black text-[#00632E] cursor-pointer">
+                <input id="clickToPinModeChk" type="checkbox" class="accent-[#00843D]" />
+                <span>Click-to-Pin Q<span id="pinTargetQLabel">1</span></span>
+              </label>
+              <div class="flex items-center gap-1">
+                <select id="pinTargetQSelect" class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold"></select>
+                <button id="copySpacingNextBtn" type="button" class="px-2 py-1 rounded-lg bg-[#E8F7EE] text-[#00632E] text-[11px] font-black" title="Pin Q1 and Q2 first, then click to auto-place Q3 through end">Copy Spacing &darr;</button>
+              </div>
+            </div>
+
+            <!-- Grid Fine-Tune Sliders -->
+            <div class="grid grid-cols-2 gap-2 text-[11px] font-bold">
+              <label>Left X%: <input id="custXSlider" type="range" min="5" max="80" value="73" class="w-full accent-[#00843D]" /></label>
+              <label>Top Y%: <input id="custYSlider" type="range" min="8" max="85" value="24" class="w-full accent-[#00843D]" /></label>
+              <label>Row Gap: <input id="custRowGapSlider" type="range" min="22" max="90" value="68" class="w-full accent-[#00843D]" /></label>
+              <label>Choice Gap: <input id="custColGapSlider" type="range" min="24" max="90" value="45" class="w-full accent-[#00843D]" /></label>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 rounded-2xl p-2 flex justify-center">
+            <canvas id="templatePreviewCanvas" width="850" height="1100" class="w-full max-w-[440px] h-auto rounded-xl bg-white shadow"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: GRADEBOOK, STANDARDS & INTERVENTION ==================== -->
+    <section id="view-analytics" class="tab-view hidden space-y-4">
+      <!-- Top KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl border-2 border-[#111315] p-3.5 shadow-sm">
+          <div class="text-[10px] font-black uppercase tracking-wider text-slate-500">Class Average</div>
+          <div id="kpiAvgScore" class="text-2xl font-black text-[#00843D] mt-0.5">—</div>
+          <div id="kpiAvgSub" class="text-[11px] text-slate-500 font-semibold">Combined MC + Written</div>
+        </div>
+        <div class="bg-white rounded-2xl border-2 border-[#111315] p-3.5 shadow-sm">
+          <div class="text-[10px] font-black uppercase tracking-wider text-slate-500">Panther Mastery (&ge;85%)</div>
+          <div id="kpiMasteryCount" class="text-2xl font-black text-[#111315] mt-0.5">0</div>
+          <div class="text-[11px] text-[#00843D] font-bold">Ready for Enrichment</div>
+        </div>
+        <div class="bg-white rounded-2xl border-2 border-[#111315] p-3.5 shadow-sm">
+          <div class="text-[10px] font-black uppercase tracking-wider text-slate-500">Targeted Reteach (&lt;85%)</div>
+          <div id="kpiReteachCount" class="text-2xl font-black text-amber-600 mt-0.5">0</div>
+          <div class="text-[11px] text-slate-500 font-semibold">Custom Guided Practice</div>
+        </div>
+        <div class="bg-white rounded-2xl border-2 border-[#111315] p-3.5 shadow-sm">
+          <div class="text-[10px] font-black uppercase tracking-wider text-slate-500">Graded Progress</div>
+          <div id="kpiGradedProgress" class="text-2xl font-black text-[#111315] mt-0.5">0 / 5</div>
+          <div id="kpiActiveClassLabel" class="text-[11px] text-slate-500 font-semibold">Homeroom Math</div>
+        </div>
+      </div>
+
+      <!-- Standards Mastery & Custom Intervention Packet Card -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 bg-white rounded-2xl border-2 border-[#111315] p-4 shadow-sm">
+          <div class="flex items-start justify-between gap-2 mb-3 flex-wrap">
+            <div>
+              <h3 class="font-black text-base text-[#111315]">Mastery by Standard &amp; Custom Follow-Ups</h3>
+              <p class="text-xs text-slate-600">AirDrop or AirPrint personalized guided reteach or enrichment worksheets for every student.</p>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="tab4AirdropInterventionBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#00843D] hover:bg-[#00632E] text-white text-xs font-extrabold flex items-center gap-1 shadow-sm shrink-0" title="AirDrop personalized intervention & enrichment packet to your teacher computer">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                <span>AirDrop Intervention</span>
+              </button>
+              <button id="tab4AirprintInterventionBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#E8F7EE] text-[#111315] border-2 border-[#00843D] text-xs font-extrabold flex items-center gap-1 shadow-sm shrink-0" title="AirPrint personalized intervention & enrichment packet">
+                <i data-lucide="printer" class="w-3.5 h-3.5 text-[#00843D]"></i>
+                <span>AirPrint Intervention</span>
+              </button>
+              <button id="printCustomFollowUpPdfBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#111315] hover:bg-black text-white text-xs font-extrabold flex items-center gap-1 shadow-sm shrink-0">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#34D399]"></i>
+                <span>Save PDF</span>
+              </button>
+              <button id="printFeedbackSlipsBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#111315] text-xs font-extrabold flex items-center gap-1 shrink-0">
+                <i data-lucide="scissors" class="w-3.5 h-3.5 text-[#00843D]"></i>
+                <span>4-Up Slips</span>
+              </button>
+            </div>
+          </div>
+          <div id="standardsMasteryTable" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Per-Question Accuracy & Distractor Heatmap -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border-2 border-[#111315] p-4 shadow-sm space-y-3">
+          <div>
+            <h3 class="font-black text-base text-[#111315]">Item Accuracy &amp; Distractor Analysis</h3>
+            <p class="text-xs text-slate-600">Spot tricky distractors where multiple students chose the same wrong answer.</p>
+          </div>
+          <div id="itemAccuracyBars" class="space-y-2 max-h-[300px] overflow-y-auto panther-scroll pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Panther Roster & Gradebook Spreadsheet -->
+      <div class="bg-white rounded-2xl border-2 border-[#111315] p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-black text-base text-[#111315]">Panther Roster &amp; Spreadsheet Gradebook</h3>
+            <p class="text-xs text-slate-600">Add students, AirDrop CSV to your teacher computer, or copy-paste straight into Google Sheets / Skyward.</p>
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="openBulkRosterModalBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#111315] hover:bg-black text-white text-xs font-extrabold flex items-center gap-1">
+              <i data-lucide="clipboard-list" class="w-3.5 h-3.5 text-[#34D399]"></i>
+              <span>Bulk Paste</span>
+            </button>
+            <button id="airdropCsvBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#00843D] hover:bg-[#00632E] text-white text-xs font-extrabold flex items-center gap-1" title="AirDrop gradebook CSV file directly to your teacher computer">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>AirDrop CSV</span>
+            </button>
+            <button id="copyScoresBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#E8F7EE] hover:bg-[#d2f0de] text-[#00632E] text-xs font-extrabold flex items-center gap-1">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Copy</span>
+            </button>
+            <button id="exportCsvBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#111315] text-xs font-extrabold flex items-center gap-1">
+              <i data-lucide="sheet" class="w-3.5 h-3.5 text-[#00843D]"></i>
+              <span>CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Add Student Row -->
+        <div class="flex items-center gap-2 max-w-md">
+          <input id="newStudentNameInput" type="text" placeholder="Add new student name..." class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[#00843D]" />
+          <button id="addStudentBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#00843D] hover:bg-[#00632E] text-white text-xs font-black">+ Add Student</button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-[#111315] text-white">
+                <th class="py-2 px-3 rounded-tl-xl font-black">ID</th>
+                <th class="py-2 px-3 font-black">Student Name</th>
+                <th class="py-2 px-3 font-black">MC Score</th>
+                <th class="py-2 px-3 font-black">Written (0–3)</th>
+                <th class="py-2 px-3 font-black">Final %</th>
+                <th class="py-2 px-3 font-black">Pathway</th>
+                <th class="py-2 px-3 font-black">Missed Items</th>
+                <th class="py-2 px-3 rounded-tr-xl font-black text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="gradebookTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- On-Device Local AI Written Response Grader Lab -->
+      <div class="bg-white rounded-2xl border-2 border-[#111315] p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-black text-sm text-[#111315] flex items-center gap-1.5">
+              <i data-lucide="cpu" class="w-4 h-4 text-[#00843D]"></i>
+              <span>On-Device Written Response Rubric Scorer (100% Local &amp; Private)</span>
+            </h3>
+            <p class="text-xs text-slate-600">Scores open-ended student explanations against your key concepts directly on your iPad—zero cloud APIs.</p>
+          </div>
+          <span id="deviceAiCapabilityBadge" class="px-2.5 py-1 rounded-full bg-[#E8F7EE] text-[#00632E] text-[11px] font-black">Local Semantic Engine Ready</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div class="space-y-2">
+            <label class="block text-[11px] font-black uppercase text-slate-500">Teacher Rubric Key Concepts</label>
+            <textarea id="aiRubricInput" rows="2" class="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[#00843D]">Water evaporates into gas vapor when heated, leaving solid salt crystals behind; total mass stays conserved and is not lost.</textarea>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold text-slate-500">Try Sample:</span>
+              <button type="button" data-aisample="strong" class="ai-sample-btn px-2 py-1 rounded-lg bg-[#E8F7EE] text-[#00632E] text-[11px] font-extrabold">3-pt Mastery</button>
+              <button type="button" data-aisample="partial" class="ai-sample-btn px-2 py-1 rounded-lg bg-amber-50 text-amber-800 text-[11px] font-extrabold">2-pt Partial</button>
+              <button type="button" data-aisample="misconception" class="ai-sample-btn px-2 py-1 rounded-lg bg-rose-50 text-rose-800 text-[11px] font-extrabold">1-pt Misconception</button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-[11px] font-black uppercase text-slate-500">Student Written Response</label>
+            <textarea id="aiStudentTextInput" rows="2" class="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[#00843D]">When you heat the saltwater, the water evaporates into vapor gas and leaves the solid salt crystals behind in the pan. The total mass stays the same and is not lost.</textarea>
+            <div id="aiGradeResultBox" class="p-2.5 rounded-xl bg-[#E8F7EE] border border-[#00843D] text-xs font-bold text-[#111315]"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal 1: Create New Check by Scanning Blank Worksheet with Camera -->
+  <div id="newCheckModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-4 border-[#00843D] max-w-xl w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#00843D] text-white">New Saved Check</span>
+          <h3 class="text-base font-black text-[#111315] mt-1">Create Check from Blank Worksheet</h3>
+        </div>
+        <button id="closeNewCheckModalBtn" type="button" class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <label class="block text-xs font-black text-[#111315]">Assignment / Check Name</label>
+        <input id="newCheckTitleInput" type="text" placeholder="e.g., Unit 5 Equivalent Fractions Exit Ticket" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 focus:border-[#00843D] focus:outline-none text-xs font-extrabold" />
+      </div>
+
+      <label class="flex items-center gap-2 p-2.5 rounded-xl bg-[#E8F7EE] border border-[#00843D]/40 cursor-pointer text-xs font-extrabold text-[#00632E]">
+        <input id="newCheckGeminiPresetChk" type="checkbox" checked class="accent-[#00843D] w-4 h-4" />
+        <span>Auto-align to Gemini Worksheet Right-Side Answer Strip</span>
+      </label>
+
+      <div class="relative rounded-2xl overflow-hidden bg-black border-2 border-slate-800 aspect-[4/3] max-h-[260px] flex items-center justify-center">
+        <video id="blankCamVideo" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+        <canvas id="blankPreviewCanvas" width="640" height="480" class="w-full h-full object-contain"></canvas>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="startBlankCamBtn" type="button" class="px-3 py-2 rounded-xl bg-[#111315] hover:bg-black text-white text-xs font-black flex items-center gap-1.5">
+            <i data-lucide="video" class="w-3.5 h-3.5 text-[#34D399]"></i>
+            <span>Live Camera</span>
+          </button>
+          <label for="blankFileSnapInput" class="cursor-pointer px-3 py-2 rounded-xl bg-[#E8F7EE] hover:bg-[#d2f0de] text-[#00632E] border border-[#00843D] text-xs font-black flex items-center gap-1.5">
+            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+            <span>Snap / Upload File</span>
+          </label>
+          <input id="blankFileSnapInput" type="file" accept=".pdf,image/*" capture="environment" class="hidden" />
+        </div>
+
+        <button id="confirmCreateCheckBtn" type="button" class="px-4 py-2 rounded-xl bg-[#00843D] hover:bg-[#00632E] text-white text-xs font-black flex items-center gap-1.5 shadow">
+          <i data-lucide="check" class="w-4 h-4"></i>
+          <span>Save Check &amp; Open Key</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Written Boxes Speed-Grader Strip -->
+  <div id="writtenSpeedGraderModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-4 border-[#00843D] max-w-3xl w-full p-5 shadow-2xl space-y-3 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-black text-[#111315]">Written Response Speed-Grader Strip</h3>
+          <p class="text-xs text-slate-600">Tap 0–3 pts for each cropped handwriting box—scores roll right into the red-pen stamp &amp; gradebook.</p>
+        </div>
+        <button id="closeWrittenModalBtn" type="button" class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="writtenSpeedGraderList" class="space-y-3 overflow-y-auto panther-scroll pr-1 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Bulk Roster Paste -->
+  <div id="bulkRosterModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-4 border-[#00843D] max-w-md w-full p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-[#111315]">Paste Panther Class Roster</h3>
+        <button id="closeBulkRosterModalBtn" type="button" class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600">Paste student names from Skyward, Google Sheets, or Canvas (one student per line).</p>
+      <textarea id="bulkRosterTextarea" rows="8" class="w-full p-3 rounded-2xl border-2 border-slate-300 focus:border-[#00843D] focus:outline-none text-xs font-bold"></textarea>
+      <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+        <input id="bulkReplaceChk" type="checkbox" checked class="accent-[#00843D]" />
+        <span>Replace current roster (uncheck to append)</span>
+      </label>
+      <div class="flex justify-end gap-2">
+        <button id="cancelBulkRosterBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">Cancel</button>
+        <button id="confirmBulkRosterBtn" type="button" class="px-4 py-2 rounded-xl bg-[#00843D] text-white text-xs font-black">Import Roster</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Duplicate Scan Guard -->
+  <div id="duplicateScanModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-4 border-amber-500 max-w-md w-full p-5 shadow-2xl space-y-3">
+      <h3 class="text-base font-black text-[#111315]">Duplicate Student Sheet Detected</h3>
+      <p id="duplicateScanMsg" class="text-xs text-slate-700 font-semibold"></p>
+      <div class="flex justify-end gap-2">
+        <button id="dupKeepBothBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-extrabold">Keep Both</button>
+        <button id="dupReplaceBtn" type="button" class="px-4 py-2 rounded-xl bg-[#00843D] text-white text-xs font-black">Replace Existing</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Paste Gemini Key Code -->
+  <div id="geminiKeyModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-4 border-[#00843D] max-w-lg w-full p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#00843D] text-white">Gemini Task Sync</span>
+          <h3 class="text-base font-black text-[#111315] mt-1">Paste Gemini Key &amp; Standards Code</h3>
+        </div>
+        <button id="closeGeminiKeyModalBtn" type="button" class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600">Paste the <code class="px-1 py-0.5 bg-slate-100 rounded font-bold">GMES-KEY|...</code> line (or numbered answer key lines like <code class="px-1 py-0.5 bg-slate-100 rounded font-bold">1. B</code>) from your Gemini Worksheet Task.</p>
+      <textarea id="geminiKeyTextarea" rows="4" placeholder="GMES-KEY|Title:Equivalent Fractions Check|Q1:B:4.NF.A.1:Multiply numerator and denominator by 2|Q2:D:4.NF.B.3:Keep denominator the same and add numerators" class="w-full p-3 rounded-2xl border-2 border-slate-300 focus:border-[#00843D] focus:outline-none text-xs font-bold"></textarea>
+      <div class="flex justify-end gap-2">
+        <button id="cancelGeminiKeyBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">Cancel</button>
+        <button id="confirmGeminiKeyBtn" type="button" class="px-4 py-2 rounded-xl bg-[#00843D] text-white text-xs font-black">Apply Key &amp; Standards</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // Configure PDF.js worker
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // Polyfill CanvasRenderingContext2D.prototype.roundRect for older iPadOS Safari versions
+    if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
+        const r = typeof radii === 'number' ? radii : (Array.isArray(radii) ? radii[0] : 8);
+        this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r);
+        this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r);
+        this.arcTo(x, y, x + w, y, r);
+        this.closePath();
+        return this;
+      };
+    }
+
+    // ==================== CONSTANTS & SHEET GEOMETRY ====================
+    const NORM_W = 850;
+    const NORM_H = 1100;
+    const CORNER_MARGIN = 44;
+    const CORNER_SIZE = 34;
+    const ID_MATRIX_X = 636;
+    const ID_MATRIX_Y = 74;
+    const ID_CELL = 24;
+    const WRITTEN_BOX_RECT = { x: 60, y: 824, w: 730, h: 175 };
+    const STORAGE_KEY = 'gmes_panthers_worksheet_studio_v3';
+    const GEMINI_STRIP_CONFIG = { leftPct: 73, topPct: 24, rowGap: 68, colGap: 45 };
+
+    function safeLocalGet(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function safeLocalSet(key, val) {
+      try {
+        localStorage.setItem(key, val);
+      } catch (e) {
+        // Ignore storage errors in sandboxed iframes
+      }
+    }
+
+    // Default sample problems with standards & worked reteach examples
+    function createDefaultProblemBank(qCount) {
+      const bank = [
+        {
+          prompt: 'Which fraction is equivalent to 3/4?',
+          choices: ['6/8', '4/6', '3/8', '9/16'],
+          standard: '4.NF.A.1',
+          sampleQ: 'Find a fraction equivalent to 2/3.',
+          sampleSteps: 'Multiply numerator and denominator by the same number: (2 × 2) / (3 × 2) = 4/6.',
+          practice1: 'Circle the fraction equal to 1/2:   A) 2/5   B) 3/6   C) 4/6',
+          practice2: 'Write two fractions equivalent to 3/5 and show your multiplication.'
+        },
+        {
+          prompt: 'Solve: 2/5 + 1/5 = ?',
+          choices: ['3/10', '3/5', '2/25', '1/5'],
+          standard: '4.NF.B.3',
+          sampleQ: 'Add 3/8 + 2/8.',
+          sampleSteps: 'Keep the same denominator (8) and add the numerators: 3 + 2 = 5 → 5/8.',
+          practice1: 'Solve: 4/9 + 3/9 = _______',
+          practice2: 'Explain why we do NOT add the denominators when adding 2/5 + 1/5.'
+        },
+        {
+          prompt: 'A student dissolves 15g of salt into 100g of water. What is the total mass of the saltwater solution?',
+          choices: ['85g', '100g', '115g', '150g'],
+          standard: '5-PS1-2',
+          sampleQ: '20g of sugar is stirred into 80g of warm water. What is the total mass?',
+          sampleSteps: 'Matter is conserved even when dissolved: 20g + 80g = 100g total.',
+          practice1: '12g of drink mix + 200g of water = _______ g total.',
+          practice2: 'If all the water evaporates, how many grams of salt stay in the cup?'
+        },
+        {
+          prompt: 'Compare 0.6 and 0.58 using >, <, or =.',
+          choices: ['0.6 < 0.58', '0.6 = 0.58', '0.6 > 0.58', 'Cannot compare'],
+          standard: '4.NF.C.7',
+          sampleQ: 'Compare 0.4 and 0.39.',
+          sampleSteps: 'Rewrite 0.4 as 0.40 (40 hundredths). Since 40 hundredths > 39 hundredths, 0.4 > 0.39.',
+          practice1: 'Write >, <, or = :   0.7  ___  0.65',
+          practice2: 'Shade or write 0.6 as hundredths to prove which decimal is larger.'
+        },
+        {
+          prompt: 'Which state change happens when liquid water is heated to 100°C and turns into gas?',
+          choices: ['Freezing', 'Evaporation', 'Condensation', 'Melting'],
+          standard: '5-PS1-1',
+          sampleQ: 'What happens to puddles on a sunny afternoon?',
+          sampleSteps: 'Heat energy causes liquid water particles to speed up and escape into the air as water vapor (evaporation).',
+          practice1: 'Liquid → Gas is called ________________________.',
+          practice2: 'Draw how water particles move faster when heated.'
+        }
+      ];
+
+      const out = [];
+      for (let i = 0; i < qCount; i++) {
+        const base = bank[i % bank.length];
+        out.push({
+          prompt: i < bank.length ? base.prompt : `Problem ${i + 1}: Apply ${base.standard} skill`,
+          choices: [...base.choices],
+          standard: base.standard,
+          sampleQ: base.sampleQ,
+          sampleSteps: base.sampleSteps,
+          practice1: base.practice1,
+          practice2: base.practice2
+        });
+      }
+      return out;
+    }
+
+    function createDefaultExam(id, title, qCount = 10) {
+      const pattern = ['B', 'D', 'A', 'C', 'B', 'C', 'A', 'D', 'B', 'A'];
+      const keys = {};
+      const weights = {};
+      const multiSelect = {};
+      for (let q = 0; q < qCount; q++) {
+        keys[q] = [pattern[q % pattern.length]];
+        weights[q] = 1;
+        multiSelect[q] = false;
+      }
+      return {
+        id,
+        title,
+        qCount,
+        schema: 'ABCD',
+        dots: 'on',
+        writtenBox: 'on',
+        keys,
+        weights,
+        multiSelect,
+        problems: createDefaultProblemBank(qCount),
+        useCustomMap: false,
+        customBgImage: null,
+        customPins: {},
+        customConfig: { ...GEMINI_STRIP_CONFIG }
+      };
+    }
+
+    // ==================== APPLICATION STATE ====================
+    const state = {
+      activeTab: 'corrector',
+      soundEnabled: true,
+      activeClassId: 'cls-1',
+      activeExamId: 'exam-1',
+      selectedPaperId: null,
+      paperSearch: '',
+      paperFilter: 'all',
+      targetStudentId: null,
+      clickToPinMode: false,
+      pinTargetQ: 0,
+      savedLayouts: [],
+      pendingDuplicatePaper: null,
+      camStream: null,
+      camAnimId: null,
+      lockFrames: 0,
+      waitingForLiftReset: false,
+      blankCamStream: null,
+      pendingBlankCanvas: null,
+      classes: [
+        {
+          id: 'cls-1',
+          name: 'Homeroom Panthers (4th/5th)',
+          roster: [
+            { id: 1, name: 'Maya Lin' },
+            { id: 2, name: 'Liam Carter' },
+            { id: 3, name: 'Sofia Morales' },
+            { id: 4, name: 'Noah Brooks' },
+            { id: 5, name: 'Aria Patel' }
+          ]
+        },
+        {
+          id: 'cls-2',
+          name: 'Period 2 Math & Science',
+          roster: [
+            { id: 1, name: 'Ethan Rivera' },
+            { id: 2, name: 'Chloe Bennett' },
+            { id: 3, name: 'Mason Wright' },
+            { id: 4, name: 'Zoe Kim' }
+          ]
+        }
+      ],
+      exams: [
+        createDefaultExam('exam-1', 'Unit 4 Fractions & Matter Check', 10)
+      ],
+      papersByExam: {}
+    };
+
+    // ==================== STATE HELPERS ====================
+    function getActiveClass() {
+      return state.classes.find(c => c.id === state.activeClassId) || state.classes[0];
+    }
+    function getRoster() {
+      return getActiveClass().roster;
+    }
+    function getExam() {
+      return state.exams.find(e => e.id === state.activeExamId) || state.exams[0];
+    }
+    function getPapers() {
+      const exId = getExam().id;
+      if (!state.papersByExam[exId]) state.papersByExam[exId] = [];
+      return state.papersByExam[exId];
+    }
+    function setPapers(list) {
+      state.papersByExam[getExam().id] = list;
+    }
+    function getSelectedPaperId() {
+      const papers = getPapers();
+      if (!papers.length) return null;
+      if (papers.some(p => p.id === state.selectedPaperId)) return state.selectedPaperId;
+      state.selectedPaperId = papers[0].id;
+      return state.selectedPaperId;
+    }
+    function getRowChoices(exam) {
+      if (exam.schema === 'ABCDE') return ['A', 'B', 'C', 'D', 'E'];
+      if (exam.schema === 'TF') return ['T', 'F'];
+      return ['A', 'B', 'C', 'D'];
+    }
+    function slugify(str) {
+      return String(str || 'GMES_Panthers')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .replace(/^_|_$/g, '') || 'GMES_Panthers';
+    }
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==================== PERSISTENCE (AUTO-SAVE & BACKUP) ====================
+    function getSerializableStudioPayload() {
+      return JSON.stringify({
+        activeClassId: state.activeClassId,
+        activeExamId: state.activeExamId,
+        classes: state.classes,
+        savedLayouts: state.savedLayouts,
+        exams: state.exams.map(ex => ({
+          ...ex,
+          customBgImage: null
+        }))
+      });
+    }
+
+    function autoSaveStudioToLocal() {
+      safeLocalSet(STORAGE_KEY, getSerializableStudioPayload());
+    }
+
+    function restoreStudioFromLocal() {
+      try {
+        const raw = safeLocalGet(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data.classes) && data.classes.length) state.classes = data.classes;
+        if (Array.isArray(data.exams) && data.exams.length) state.exams = data.exams;
+        if (Array.isArray(data.savedLayouts)) state.savedLayouts = data.savedLayouts;
+        if (data.activeClassId && state.classes.some(c => c.id === data.activeClassId)) {
+          state.activeClassId = data.activeClassId;
+        }
+        if (data.activeExamId && state.exams.some(e => e.id === data.activeExamId)) {
+          state.activeExamId = data.activeExamId;
+        }
+      } catch (e) {
+        // Fallback to defaults if corrupted
+      }
+    }
+
+    // ==================== AUDIO FEEDBACK & TOAST ====================
+    function playChime(type = 'success') {
+      if (!state.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        const now = ctx.currentTime;
+        if (type === 'success') {
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(880, now + 0.09);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.29);
+        } else {
+          osc.frequency.setValueAtTime(340, now);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        }
+      } catch (e) {
+        // Audio context blocked before gesture
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg, tone = 'kelly') {
+      const el = document.getElementById('toastBanner');
+      if (!el) return;
+      const styles = {
+        kelly: 'bg-[#111315] text-white border-[#00843D]',
+        amber: 'bg-amber-950 text-amber-100 border-amber-400',
+        rose: 'bg-rose-950 text-rose-100 border-rose-400'
+      };
+      el.className = `fixed bottom-4 right-4 z-50 max-w-md px-4 py-3 rounded-2xl shadow-2xl border-2 text-xs font-extrabold flex items-center gap-2.5 ${styles[tone] || styles.kelly}`;
+      el.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-[#34D399] shrink-0"></span><span>${escapeHtml(msg)}</span>`;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
+    }
+
+    // ==================== GEMINI KEY CODE PARSER ====================
+    function applyGeminiKeyCodeString(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text) return false;
+      const exam = getExam();
+      const validChoices = getRowChoices(exam);
+
+      if (text.includes('GMES-KEY')) {
+        const parts = text.split('|').map(p => p.trim()).filter(Boolean);
+        const qEntries = [];
+        parts.forEach(part => {
+          if (part.startsWith('Title:')) {
+            exam.title = part.slice(6).trim() || exam.title;
+          } else if (/^Q\d+:/i.test(part)) {
+            const segs = part.split(':');
+            const qNum = parseInt(segs[0].replace(/[^0-9]/g, ''), 10);
+            const ans = (segs[1] || 'B').trim().toUpperCase();
+            const std = (segs[2] || '').trim();
+            const tip = segs.slice(3).join(':').trim();
+            if (qNum >= 1) qEntries.push({ qIdx: qNum - 1, ans, std, tip });
+          }
+        });
+
+        if (qEntries.length) {
+          const maxQ = Math.max(...qEntries.map(x => x.qIdx + 1));
+          const allowedCounts = [5, 8, 10, 12, 15, 20];
+          const chosenCount = allowedCounts.find(c => c >= maxQ) || 10;
+          exam.qCount = chosenCount;
+          exam.problems = createDefaultProblemBank(chosenCount);
+          qEntries.forEach(entry => {
+            if (entry.qIdx < chosenCount) {
+              const letters = entry.ans.split(/[,/]/).map(s => s.trim()).filter(c => validChoices.includes(c));
+              exam.keys[entry.qIdx] = letters.length ? letters : [validChoices[0]];
+              if (entry.std) exam.problems[entry.qIdx].standard = entry.std;
+              if (entry.tip) exam.problems[entry.qIdx].sampleSteps = entry.tip;
+            }
+          });
+          return true;
+        }
+      }
+
+      // Fallback parser for standard numbered lines like "1. B" or "2) D (4.NF.B.3)"
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let matched = 0;
+      lines.forEach(line => {
+        const m = line.match(/^Q?(\d+)[.):\-\s]+([A-E])\b(?:\s*\(([^)]+)\))?/i);
+        if (m) {
+          const qIdx = parseInt(m[1], 10) - 1;
+          const ans = m[2].toUpperCase();
+          const std = (m[3] || '').trim();
+          if (qIdx >= 0 && qIdx < exam.qCount && validChoices.includes(ans)) {
+            exam.keys[qIdx] = [ans];
+            if (std && exam.problems[qIdx]) exam.problems[qIdx].standard = std;
+            matched++;
+          }
+        }
+      });
+      return matched > 0;
+    }
+
+    // ==================== BUBBLE COORDINATES & SHEET RENDERING ====================
+    function getBubblePositions(exam) {
+      const choices = getRowChoices(exam);
+      const rows = [];
+      for (let q = 0; q < exam.qCount; q++) {
+        if (exam.useCustomMap) {
+          const pin = exam.customPins && exam.customPins[q];
+          const startX = pin ? pin.x : Math.round((exam.customConfig.leftPct / 100) * NORM_W);
+          const startY = pin ? pin.y : Math.round((exam.customConfig.topPct / 100) * NORM_H + q * exam.customConfig.rowGap);
+          const colGap = exam.customConfig.colGap || 45;
+          rows.push({
+            qIndex: q,
+            labelX: startX - 36,
+            y: startY,
+            bubbles: choices.map((ch, cIdx) => ({
+              choice: ch,
+              x: startX + cIdx * colGap,
+              y: startY,
+              r: 14
+            }))
+          });
+        } else {
+          const twoCol = exam.qCount > 10;
+          const half = Math.ceil(exam.qCount / 2);
+          const col = twoCol && q >= half ? 1 : 0;
+          const rowInCol = twoCol && q >= half ? q - half : q;
+          const baseX = col === 0 ? 150 : 495;
+          const baseY = 265 + rowInCol * 52;
+          rows.push({
+            qIndex: q,
+            labelX: baseX - 54,
+            y: baseY,
+            bubbles: choices.map((ch, cIdx) => ({
+              choice: ch,
+              x: baseX + cIdx * 52,
+              y: baseY,
+              r: 15
+            }))
+          });
+        }
+      }
+      return rows;
+    }
+
+    function encodeStudentIdBits(studentId) {
+      const bits = new Array(16).fill(0);
+      bits[0] = 1;
+      bits[3] = 0;
+      bits[12] = 1;
+      bits[15] = 1;
+      const val = Math.max(0, Math.min(255, Number(studentId) || 0));
+      const dataSlots = [1, 2, 4, 5, 6, 7, 8, 9];
+      dataSlots.forEach((slot, idx) => {
+        bits[slot] = (val >> idx) & 1;
+      });
+      return bits;
+    }
+
+    function decodeStudentIdBits(bits) {
+      const uprightScore = (bits[0] === 1 ? 1 : 0) + (bits[3] === 0 ? 1 : 0) + (bits[12] === 1 ? 1 : 0) + (bits[15] === 1 ? 1 : 0);
+      const flippedBits = [...bits].reverse();
+      const flippedScore = (flippedBits[0] === 1 ? 1 : 0) + (flippedBits[3] === 0 ? 1 : 0) + (flippedBits[12] === 1 ? 1 : 0) + (flippedBits[15] === 1 ? 1 : 0);
+
+      const useBits = flippedScore > uprightScore ? flippedBits : bits;
+      const isUpsideDown = flippedScore > uprightScore;
+      const dataSlots = [1, 2, 4, 5, 6, 7, 8, 9];
+      let id = 0;
+      dataSlots.forEach((slot, idx) => {
+        if (useBits[slot]) id |= (1 << idx);
+      });
+      return { id, isUpsideDown, confidence: Math.max(uprightScore, flippedScore) / 4 };
+    }
+
+    function renderWorksheetTemplate(canvas, options = {}) {
+      const exam = getExam();
+      const {
+        student = null,
+        filledAnswers = null,
+        showTeacherKey = false,
+        calibrationMode = false
+      } = options;
+
+      canvas.width = NORM_W;
+      canvas.height = NORM_H;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, NORM_W, NORM_H);
+
+      if (exam.useCustomMap && exam.customBgImage) {
+        ctx.drawImage(exam.customBgImage, 0, 0, NORM_W, NORM_H);
+      } else {
+        // 4 Black Corner Alignment Fiducial Squares
+        ctx.fillStyle = '#111315';
+        ctx.fillRect(CORNER_MARGIN, CORNER_MARGIN, CORNER_SIZE, CORNER_SIZE);
+        ctx.fillRect(NORM_W - CORNER_MARGIN - CORNER_SIZE, CORNER_MARGIN, CORNER_SIZE, CORNER_SIZE);
+        ctx.fillRect(CORNER_MARGIN, NORM_H - CORNER_MARGIN - CORNER_SIZE, CORNER_SIZE, CORNER_SIZE);
+        ctx.fillRect(NORM_W - CORNER_MARGIN - CORNER_SIZE, NORM_H - CORNER_MARGIN - CORNER_SIZE, CORNER_SIZE, CORNER_SIZE);
+
+        // GMES Panthers Header Banner
+        ctx.fillStyle = '#00843D';
+        ctx.fillRect(96, 44, 520, 44);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 18px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('GMES PANTHERS · WORKSHEET CHECK', 112, 72);
+
+        // Exam Title & Student Name Box
+        ctx.fillStyle = '#111315';
+        ctx.font = '800 19px Inter, sans-serif';
+        ctx.fillText(exam.title, 96, 118);
+
+        ctx.strokeStyle = '#111315';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(96, 132, 520, 46);
+        ctx.font = '700 13px Inter, sans-serif';
+        ctx.fillStyle = '#475569';
+        ctx.fillText('STUDENT:', 108, 160);
+
+        ctx.fillStyle = '#111315';
+        ctx.font = '900 17px Inter, sans-serif';
+        if (calibrationMode) {
+          ctx.fillText('PRINTER & CAMERA CALIBRATION TEST SHEET', 184, 161);
+        } else if (showTeacherKey) {
+          ctx.fillStyle = '#00843D';
+          ctx.fillText('TEACHER MASTER ANSWER KEY', 184, 161);
+        } else if (student) {
+          ctx.fillText(`${student.name}  (#${String(student.id).padStart(2, '0')})`, 184, 161);
+        } else {
+          ctx.fillStyle = '#94A3B8';
+          ctx.fillText('________________________________________', 184, 161);
+        }
+
+        // 4x4 Optical Student ID Matrix (Top Right)
+        const bits = encodeStudentIdBits(student ? student.id : 0);
+        ctx.strokeStyle = '#111315';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(ID_MATRIX_X - 6, ID_MATRIX_Y - 6, ID_CELL * 4 + 12, ID_CELL * 4 + 12);
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const bit = bits[r * 4 + c];
+            const bx = ID_MATRIX_X + c * ID_CELL;
+            const by = ID_MATRIX_Y + r * ID_CELL;
+            if (bit) {
+              ctx.fillStyle = '#111315';
+              ctx.fillRect(bx + 2, by + 2, ID_CELL - 4, ID_CELL - 4);
+            } else {
+              ctx.strokeStyle = '#CBD5E1';
+              ctx.strokeRect(bx + 3, by + 3, ID_CELL - 6, ID_CELL - 6);
+            }
+          }
+        }
+        ctx.fillStyle = '#475569';
+        ctx.font = '700 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`OPTICAL ID #${student ? String(student.id).padStart(2, '0') : '00'}`, ID_MATRIX_X + ID_CELL * 2, ID_MATRIX_Y + ID_CELL * 4 + 18);
+
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(60, 204);
+        ctx.lineTo(NORM_W - 60, 204);
+        ctx.stroke();
+
+        ctx.fillStyle = '#00843D';
+        ctx.font = '800 12px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('FILL IN EACH BUBBLE COMPLETELY WITH DARK PENCIL OR PEN', 60, 226);
+      }
+
+      // Draw Bubble Rows
+      const rows = getBubblePositions(exam);
+      rows.forEach(row => {
+        const q = row.qIndex;
+        const prob = exam.problems[q];
+        const keyChoices = exam.keys[q] || [];
+        const studentChoice = filledAnswers ? filledAnswers[q] : null;
+
+        ctx.fillStyle = '#111315';
+        ctx.font = '900 15px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${q + 1}.`, row.labelX, row.y + 5);
+
+        if (exam.dots === 'on' && !exam.useCustomMap) {
+          const dotCount = (q % 3) + 1;
+          ctx.fillStyle = '#00843D';
+          for (let d = 0; d < dotCount; d++) {
+            ctx.beginPath();
+            ctx.arc(row.labelX - 28 - d * 7, row.y, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        if (!exam.useCustomMap && exam.qCount <= 10 && prob && prob.standard) {
+          ctx.fillStyle = '#64748B';
+          ctx.font = '600 11px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(`[${prob.standard}]`, row.bubbles[row.bubbles.length - 1].x + 28, row.y + 4);
+        }
+
+        row.bubbles.forEach(b => {
+          const isKey = showTeacherKey && keyChoices.includes(b.choice);
+          const isFilled = Array.isArray(studentChoice)
+            ? studentChoice.includes(b.choice)
+            : studentChoice === b.choice;
+
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+
+          if (isFilled || isKey) {
+            ctx.fillStyle = isKey ? '#00843D' : '#111315';
+            ctx.fill();
+          } else {
+            ctx.fillStyle = exam.useCustomMap ? 'rgba(0, 132, 61, 0.14)' : '#FFFFFF';
+            ctx.fill();
+          }
+
+          ctx.lineWidth = exam.useCustomMap ? 2 : 1.8;
+          ctx.strokeStyle = exam.useCustomMap ? '#00843D' : '#111315';
+          ctx.stroke();
+
+          ctx.fillStyle = (isFilled || isKey) ? '#FFFFFF' : '#111315';
+          ctx.font = '800 12px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(b.choice, b.x, b.y + 4);
+        });
+      });
+
+      if (exam.writtenBox === 'on' && !exam.useCustomMap) {
+        const wb = WRITTEN_BOX_RECT;
+        ctx.strokeStyle = '#111315';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(wb.x, wb.y, wb.w, wb.h);
+        ctx.fillStyle = '#E8F7EE';
+        ctx.fillRect(wb.x + 1, wb.y + 1, wb.w - 2, 26);
+        ctx.fillStyle = '#00632E';
+        ctx.font = '800 12px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('SHOW YOUR WORK / WRITTEN EXPLANATION BOX (TEACHER RUBRIC: 0–3 PTS)', wb.x + 12, wb.y + 18);
+
+        if (filledAnswers && filledAnswers._handwritingText) {
+          ctx.fillStyle = '#1E293B';
+          ctx.font = 'italic 600 15px Inter, sans-serif';
+          wrapCanvasText(ctx, filledAnswers._handwritingText, wb.x + 16, wb.y + 52, wb.w - 32, 22);
+        } else {
+          ctx.strokeStyle = '#CBD5E1';
+          ctx.lineWidth = 1;
+          for (let ly = wb.y + 62; ly < wb.y + wb.h - 15; ly += 34) {
+            ctx.beginPath();
+            ctx.moveTo(wb.x + 16, ly);
+            ctx.lineTo(wb.x + wb.w - 16, ly);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = String(text || '').split(/\s+/);
+      let line = '';
+      let curY = y;
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + ' ';
+        if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+          ctx.fillText(line.trim(), x, curY);
+          line = words[n] + ' ';
+          curY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      if (line.trim()) ctx.fillText(line.trim(), x, curY);
+    }
+
+    // ==================== COMPUTER VISION: DESKEW, ROTATE & OPTICAL READ ====================
+    function rotateCanvas180(srcCanvas) {
+      const out = document.createElement('canvas');
+      out.width = srcCanvas.width;
+      out.height = srcCanvas.height;
+      const ctx = out.getContext('2d');
+      ctx.translate(out.width, out.height);
+      ctx.rotate(Math.PI);
+      ctx.drawImage(srcCanvas, 0, 0);
+      return out;
+    }
+
+    function normalizeSourceCanvas(srcCanvas) {
+      const norm = document.createElement('canvas');
+      norm.width = NORM_W;
+      norm.height = NORM_H;
+      const ctx = norm.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, NORM_W, NORM_H);
+      ctx.drawImage(srcCanvas, 0, 0, NORM_W, NORM_H);
+      return norm;
+    }
+
+    function sampleRegionDarkness(imgData, cx, cy, radius) {
+      const { data, width, height } = imgData;
+      const x0 = Math.max(0, Math.floor(cx - radius));
+      const x1 = Math.min(width - 1, Math.ceil(cx + radius));
+      const y0 = Math.max(0, Math.floor(cy - radius));
+      const y1 = Math.min(height - 1, Math.ceil(cy + radius));
+      let sum = 0;
+      let count = 0;
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const dx = x - cx;
+          const dy = y - cy;
+          if (dx * dx + dy * dy <= radius * radius) {
+            const idx = (y * width + x) * 4;
+            const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+            sum += (255 - lum) / 255;
+            count++;
+          }
+        }
+      }
+      return count ? sum / count : 0;
+    }
+
+    function readOpticalStudentId(normCanvas) {
+      const ctx = normCanvas.getContext('2d');
+      const imgData = ctx.getImageData(0, 0, NORM_W, NORM_H);
+      const bits = [];
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const cx = ID_MATRIX_X + c * ID_CELL + ID_CELL / 2;
+          const cy = ID_MATRIX_Y + r * ID_CELL + ID_CELL / 2;
+          const dark = sampleRegionDarkness(imgData, cx, cy, 6);
+          bits.push(dark > 0.42 ? 1 : 0);
+        }
+      }
+      return decodeStudentIdBits(bits);
+    }
+
+    function gradeNormalizedSheet(rawCanvas, overrideStudent = null) {
+      const exam = getExam();
+      let normCanvas = normalizeSourceCanvas(rawCanvas);
+      let rotated180 = false;
+
+      if (!exam.useCustomMap) {
+        const idCheck = readOpticalStudentId(normCanvas);
+        if (idCheck.isUpsideDown) {
+          normCanvas = rotateCanvas180(normCanvas);
+          rotated180 = true;
+        }
+      }
+
+      const idInfo = exam.useCustomMap ? { id: 0, confidence: 0 } : readOpticalStudentId(normCanvas);
+      const roster = getRoster();
+      let matchedStudent = overrideStudent;
+      if (!matchedStudent && state.targetStudentId) {
+        matchedStudent = roster.find(s => s.id === state.targetStudentId) || null;
+      }
+      if (!matchedStudent && idInfo.id > 0) {
+        matchedStudent = roster.find(s => s.id === idInfo.id) || null;
+      }
+      if (!matchedStudent) {
+        const usedIds = new Set(getPapers().map(p => p.studentId));
+        matchedStudent = roster.find(s => !usedIds.has(s.id)) || roster[0] || { id: 1, name: 'Panther Student' };
+      }
+
+      const ctx = normCanvas.getContext('2d');
+      const imgData = ctx.getImageData(0, 0, NORM_W, NORM_H);
+      const rows = getBubblePositions(exam);
+
+      const items = [];
+      let mcEarned = 0;
+      let mcTotal = 0;
+      let flaggedCount = 0;
+
+      rows.forEach(row => {
+        const q = row.qIndex;
+        const keyChoices = exam.keys[q] || ['B'];
+        const weight = Number(exam.weights[q] ?? 1);
+        const isMulti = Boolean(exam.multiSelect[q]);
+        mcTotal += weight;
+
+        const readings = row.bubbles.map(b => ({
+          choice: b.choice,
+          x: b.x,
+          y: b.y,
+          r: b.r,
+          darkness: sampleRegionDarkness(imgData, b.x, b.y, b.r * 0.68)
+        }));
+
+        const sorted = [...readings].sort((a, b) => b.darkness - a.darkness);
+        const filled = readings.filter(r => r.darkness > 0.34).map(r => r.choice);
+        const ambiguous = !isMulti && filled.length > 1 && Math.abs(sorted[0].darkness - sorted[1].darkness) < 0.14;
+
+        let status = 'incorrect';
+        let earned = 0;
+        if (filled.length === 0) {
+          status = 'blank';
+          flaggedCount++;
+        } else if (ambiguous) {
+          status = 'flagged';
+          flaggedCount++;
+        } else if (isMulti) {
+          const correctHits = filled.filter(c => keyChoices.includes(c)).length;
+          const wrongHits = filled.filter(c => !keyChoices.includes(c)).length;
+          const ratio = Math.max(0, (correctHits - wrongHits) / Math.max(1, keyChoices.length));
+          earned = Math.round(weight * ratio * 10) / 10;
+          status = ratio === 1 ? 'correct' : ratio > 0 ? 'partial' : 'incorrect';
+        } else {
+          const pick = sorted[0].choice;
+          if (keyChoices.includes(pick)) {
+            status = 'correct';
+            earned = weight;
+          } else {
+            status = 'incorrect';
+          }
+        }
+
+        mcEarned += earned;
+        items.push({
+          qIndex: q,
+          selected: filled.length ? filled : (sorted[0].darkness > 0.28 ? [sorted[0].choice] : []),
+          keyChoices,
+          status,
+          earned,
+          weight,
+          bubbles: row.bubbles
+        });
+      });
+
+      const writtenCrop = document.createElement('canvas');
+      writtenCrop.width = WRITTEN_BOX_RECT.w;
+      writtenCrop.height = WRITTEN_BOX_RECT.h;
+      writtenCrop.getContext('2d').drawImage(
+        normCanvas,
+        WRITTEN_BOX_RECT.x, WRITTEN_BOX_RECT.y, WRITTEN_BOX_RECT.w, WRITTEN_BOX_RECT.h,
+        0, 0, WRITTEN_BOX_RECT.w, WRITTEN_BOX_RECT.h
+      );
+
+      return {
+        id: 'paper-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        studentId: matchedStudent.id,
+        studentName: matchedStudent.name,
+        normCanvas,
+        writtenCrop,
+        writtenScore: null,
+        writtenNote: '',
+        rotated180,
+        result: {
+          items,
+          mcEarned,
+          mcTotal,
+          flaggedCount
+        }
+      };
+    }
+
+    function rescoreAllPapers() {
+      const papers = getPapers();
+      const exam = getExam();
+      papers.forEach(p => {
+        const fresh = gradeNormalizedSheet(p.normCanvas, { id: p.studentId, name: p.studentName });
+        p.result.items.forEach((oldItem, idx) => {
+          if (oldItem.manualOverride && fresh.result.items[idx]) {
+            const ni = fresh.result.items[idx];
+            ni.selected = [...oldItem.selected];
+            ni.manualOverride = true;
+            const keyChoices = exam.keys[idx] || ['B'];
+            const weight = Number(exam.weights[idx] ?? 1);
+            ni.keyChoices = keyChoices;
+            ni.weight = weight;
+            if (ni.selected.some(c => keyChoices.includes(c))) {
+              ni.status = 'correct';
+              ni.earned = weight;
+            } else {
+              ni.status = 'incorrect';
+              ni.earned = 0;
+            }
+          }
+        });
+        fresh.result.mcEarned = fresh.result.items.reduce((s, it) => s + it.earned, 0);
+        fresh.result.mcTotal = fresh.result.items.reduce((s, it) => s + it.weight, 0);
+        p.result = fresh.result;
+      });
+    }
+
+    function getCombinedPaperScore(paper) {
+      const exam = getExam();
+      const mcEarned = paper.result.mcEarned;
+      const mcTotal = paper.result.mcTotal;
+      const hasWritten = exam.writtenBox === 'on' && paper.writtenScore !== null && paper.writtenScore !== undefined;
+      const wEarned = hasWritten ? Number(paper.writtenScore) : 0;
+      const wTotal = hasWritten ? 3 : 0;
+      const totalEarned = mcEarned + wEarned;
+      const totalPossible = Math.max(1, mcTotal + wTotal);
+      const percent = Math.round((totalEarned / totalPossible) * 100);
+      return { mcEarned, mcTotal, hasWritten, wEarned, wTotal, totalEarned, totalPossible, percent };
+    }
+
+    // ==================== RED-PEN ANNOTATED SHEET RENDERER ====================
+    function renderAnnotatedSheet(paper, targetCanvas, highRes = false) {
+      targetCanvas.width = NORM_W;
+      targetCanvas.height = NORM_H;
+      const ctx = targetCanvas.getContext('2d');
+      ctx.drawImage(paper.normCanvas, 0, 0, NORM_W, NORM_H);
+
+      const combo = getCombinedPaperScore(paper);
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.strokeStyle = combo.percent >= 85 ? '#00843D' : '#DC2626';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(530, 18, 285, 62, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = combo.percent >= 85 ? '#00843D' : '#DC2626';
+      ctx.font = '900 22px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${combo.totalEarned}/${combo.totalPossible} (${combo.percent}%)`, 546, 48);
+
+      ctx.fillStyle = '#111315';
+      ctx.font = '700 11px Inter, sans-serif';
+      const subLine = combo.hasWritten
+        ? `MC: ${combo.mcEarned}/${combo.mcTotal} + Written: ${combo.wEarned}/3`
+        : `GMES Panthers Graded · ${paper.studentName}`;
+      ctx.fillText(subLine, 546, 68);
+      ctx.restore();
+
+      paper.result.items.forEach(item => {
+        const firstB = item.bubbles[0];
+        const lastB = item.bubbles[item.bubbles.length - 1];
+        const isRight = item.status === 'correct';
+
+        ctx.save();
+        ctx.font = '900 18px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        if (isRight) {
+          ctx.fillStyle = '#00843D';
+          ctx.fillText('✓', firstB.x - 48, firstB.y + 6);
+        } else {
+          ctx.fillStyle = '#DC2626';
+          ctx.fillText('✗', firstB.x - 48, firstB.y + 6);
+        }
+
+        item.bubbles.forEach(b => {
+          if (!isRight && item.keyChoices.includes(b.choice)) {
+            ctx.strokeStyle = '#00843D';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r + 4, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          if (!isRight && item.selected.includes(b.choice) && !item.keyChoices.includes(b.choice)) {
+            ctx.strokeStyle = '#DC2626';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(b.x - 9, b.y - 9);
+            ctx.lineTo(b.x + 9, b.y + 9);
+            ctx.moveTo(b.x + 9, b.y - 9);
+            ctx.lineTo(b.x - 9, b.y + 9);
+            ctx.stroke();
+          }
+        });
+
+        ctx.fillStyle = isRight ? '#00843D' : '#DC2626';
+        ctx.font = '800 11px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(isRight ? '+1' : `Key: ${item.keyChoices.join('/')}`, lastB.x + 24, lastB.y + 4);
+        ctx.restore();
+      });
+
+      if (combo.hasWritten) {
+        ctx.save();
+        ctx.fillStyle = '#00843D';
+        ctx.beginPath();
+        ctx.roundRect(625, WRITTEN_BOX_RECT.y + 4, 155, 22, 8);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`WRITTEN: ${combo.wEarned} / 3 PTS`, 702, WRITTEN_BOX_RECT.y + 19);
+        ctx.restore();
+      }
+    }
+
+    // ==================== SAMPLE DEMO PACKET GENERATOR ====================
+    function loadSampleDemoBatch(notify = true) {
+      const exam = getExam();
+      const roster = getRoster();
+      const sampleWritings = [
+        'When heated, the water evaporates into gas vapor while the solid salt stays behind. The total mass stays conserved.',
+        'Heating makes the liquid water evaporate into gas and leaves the salt crystals in the cup.',
+        'The water boils away into gas so only the salt is left at the bottom.',
+        'When water boils it disappears so some mass is lost.',
+        'Water turns into vapor gas when heated and the salt stays behind with equal total mass.'
+      ];
+      const papers = [];
+
+      roster.slice(0, 5).forEach((st, idx) => {
+        const answers = {};
+        for (let q = 0; q < exam.qCount; q++) {
+          const key = (exam.keys[q] || ['B'])[0];
+          const choices = getRowChoices(exam);
+          const miss = (idx === 1 && q === 4) ||
+                       (idx === 2 && (q === 1 || q === 3 || q === 6)) ||
+                       (idx === 3 && (q === 0 || q === 2 || q === 5 || q === 7)) ||
+                       (idx === 4 && q === 8);
+          if (miss) {
+            answers[q] = choices.find(c => c !== key) || 'A';
+          } else {
+            answers[q] = key;
+          }
+        }
+        answers._handwritingText = sampleWritings[idx % sampleWritings.length];
+
+        const raw = document.createElement('canvas');
+        renderWorksheetTemplate(raw, { student: st, filledAnswers: answers });
+        const graded = gradeNormalizedSheet(raw, st);
+        graded.writtenScore = idx === 0 || idx === 4 ? 3 : idx === 1 || idx === 2 ? 2 : 1;
+        papers.push(graded);
+      });
+
+      setPapers(papers);
+      state.selectedPaperId = papers[0] ? papers[0].id : null;
+      refreshAllViews();
+      if (notify) showToast(`Loaded ${papers.length} sample GMES Panther worksheets!`, 'kelly');
+    }
+
+    async function downloadMarkedSamplePdfForTesting() {
+      const exam = getExam();
+      const roster = getRoster();
+      const canvases = roster.slice(0, 5).map((st, idx) => {
+        const answers = {};
+        for (let q = 0; q < exam.qCount; q++) {
+          const key = (exam.keys[q] || ['B'])[0];
+          const choices = getRowChoices(exam);
+          answers[q] = (idx === 2 && q % 3 === 0) ? (choices.find(c => c !== key) || 'A') : key;
+        }
+        answers._handwritingText = 'Water evaporates into vapor gas and leaves solid salt behind.';
+        let c = document.createElement('canvas');
+        renderWorksheetTemplate(c, { student: st, filledAnswers: answers });
+        if (idx === 2) c = rotateCanvas180(c);
+        return c;
+      });
+      exportCanvasesToPdf(canvases, `GMES_Panthers_${slugify(exam.title)}_Sample_5Page_Packet.pdf`);
+    }
+
+    // ==================== FILE UPLOAD & ASYNC BATCH GRADING ====================
+    async function loadImageFileToCanvas(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth || NORM_W;
+          c.height = img.naturalHeight || NORM_H;
+          c.getContext('2d').drawImage(img, 0, 0);
+          URL.revokeObjectURL(url);
+          resolve(c);
+        };
+        img.onerror = (err) => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+
+    async function processUploadedFiles(fileList, isTeacherKeyMode = false) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+
+      const wrap = document.getElementById('batchProgressWrap');
+      const txt = document.getElementById('batchProgressText');
+      const pct = document.getElementById('batchProgressPct');
+      const bar = document.getElementById('batchProgressBar');
+
+      const pageCanvases = [];
+      for (const file of files) {
+        if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+          if (!window.pdfjsLib) {
+            showToast('PDF reader is still loading—please try again in a moment.', 'amber');
+            return;
+          }
+          const buf = await file.arrayBuffer();
+          const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+          for (let pNum = 1; pNum <= doc.numPages; pNum++) {
+            const page = await doc.getPage(pNum);
+            const vp = page.getViewport({ scale: 1.6 });
+            const c = document.createElement('canvas');
+            c.width = vp.width;
+            c.height = vp.height;
+            await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+            pageCanvases.push(c);
+          }
+        } else {
+          const c = await loadImageFileToCanvas(file);
+          pageCanvases.push(c);
+        }
+      }
+
+      if (!pageCanvases.length) return;
+
+      if (isTeacherKeyMode) {
+        const temp = gradeNormalizedSheet(pageCanvases[0]);
+        const exam = getExam();
+        temp.result.items.forEach(it => {
+          if (it.selected.length) exam.keys[it.qIndex] = [...it.selected];
+        });
+        rescoreAllPapers();
+        renderAnswerKeyTab();
+        refreshAllViews();
+        showToast('Extracted answer key from uploaded master sheet!', 'kelly');
+        return;
+      }
+
+      wrap.classList.remove('hidden');
+      const papers = getPapers();
+      let rotatedCount = 0;
+
+      for (let i = 0; i < pageCanvases.length; i++) {
+        const progress = Math.round(((i + 1) / pageCanvases.length) * 100);
+        txt.textContent = `Grading page ${i + 1} of ${pageCanvases.length}...`;
+        pct.textContent = `${progress}%`;
+        bar.style.width = `${progress}%`;
+        await new Promise(r => requestAnimationFrame(r));
+
+        const graded = gradeNormalizedSheet(pageCanvases[i]);
+        if (graded.rotated180) rotatedCount++;
+        papers.push(graded);
+        state.selectedPaperId = graded.id;
+      }
+
+      setTimeout(() => wrap.classList.add('hidden'), 600);
+      playChime('success');
+      refreshAllViews();
+      const rotNote = rotatedCount ? ` (Auto-flipped ${rotatedCount} upside-down page${rotatedCount > 1 ? 's' : ''}!)` : '';
+      showToast(`Graded ${pageCanvases.length} worksheet page${pageCanvases.length > 1 ? 's' : ''}${rotNote}`, 'kelly');
+    }
+
+    async function frontLoadMathWorksheetFile(file) {
+      if (!file) return;
+      let cnv = null;
+      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+        const buf = await file.arrayBuffer();
+        const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+        const page = await doc.getPage(1);
+        const vp = page.getViewport({ scale: 1.6 });
+        cnv = document.createElement('canvas');
+        cnv.width = vp.width;
+        cnv.height = vp.height;
+        await page.render({ canvasContext: cnv.getContext('2d'), viewport: vp }).promise;
+      } else {
+        cnv = await loadImageFileToCanvas(file);
+      }
+
+      const exam = getExam();
+      exam.title = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+      exam.customBgImage = cnv;
+      exam.useCustomMap = true;
+      exam.customConfig = { ...GEMINI_STRIP_CONFIG };
+      document.getElementById('customMapActiveChk').checked = true;
+      document.getElementById('customSlidersPanel').classList.remove('hidden');
+      renderAnswerKeyTab();
+      refreshAllViews();
+      showToast(`Front-loaded "${exam.title}" aligned to Gemini Right-Strip layout!`, 'kelly');
+    }
+
+    // ==================== PDF EXPORTS, AIRDROP & AIRPRINT ====================
+    function buildJsPdfFromCanvases(canvases, filename) {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDF generator is still loading—please try again in a second.', 'rose');
+        return null;
+      }
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'letter' });
+      pdf.setProperties({
+        title: getExam().title,
+        author: 'GMES Panthers',
+        creator: 'GMES Panthers Optical Worksheet Grader'
+      });
+
+      canvases.forEach((cnv, idx) => {
+        if (idx > 0) pdf.addPage('letter', 'portrait');
+        const imgData = cnv.toDataURL('image/jpeg', 0.93);
+        pdf.addImage(imgData, 'JPEG', 0, 0, 612, 792);
+      });
+      const blob = pdf.output('blob');
+      const file = new File([blob], filename, { type: 'application/pdf' });
+      return { pdf, blob, file, filename };
+    }
+
+    function exportCanvasesToPdf(canvases, filename) {
+      const built = buildJsPdfFromCanvases(canvases, filename);
+      if (!built) return;
+      built.pdf.save(filename);
+      showToast(`Downloaded ${filename} (${canvases.length} page${canvases.length > 1 ? 's' : ''}).`, 'kelly');
+    }
+
+    async function airdropCanvasesPdf(canvases, filename, shareTitle) {
+      const built = buildJsPdfFromCanvases(canvases, filename);
+      if (!built) return;
+
+      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [built.file] }))) {
+        try {
+          await navigator.share({
+            files: [built.file],
+            title: shareTitle,
+            text: `${shareTitle} (${canvases.length} page${canvases.length > 1 ? 's' : ''}) — GMES Panthers`
+          });
+          showToast(`Shared ${filename} via AirDrop / Apple Share Sheet!`, 'kelly');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      built.pdf.save(filename);
+      showToast(`AirDrop Share Sheet is available on iPad/Mac Safari — downloaded ${filename} directly instead.`, 'amber');
+    }
+
+    function airprintCanvasesPdf(canvases, docTitle) {
+      if (!canvases || !canvases.length) {
+        showToast('No worksheet pages ready to print yet.', 'amber');
+        return;
+      }
+
+      const existingFrame = document.getElementById('pantherAirPrintFrame');
+      if (existingFrame) existingFrame.remove();
+
+      const iframe = document.createElement('iframe');
+      iframe.id = 'pantherAirPrintFrame';
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '1px';
+      iframe.style.height = '1px';
+      iframe.style.opacity = '0.01';
+      iframe.style.border = '0';
+      document.body.appendChild(iframe);
+
+      const imagesHtml = canvases.map(c => {
+        const url = c.toDataURL('image/jpeg', 0.92);
+        return `<div class="page"><img src="${url}" /></div>`;
+      }).join('');
+
+      const doc = iframe.contentWindow.document;
+      doc.open();
+      doc.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>${escapeHtml(docTitle)}</title>
+          <style>
+            @page { size: letter portrait; margin: 0; }
+            html, body { margin: 0; padding: 0; background: #fff; }
+            .page { page-break-after: always; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+            .page:last-child { page-break-after: auto; }
+            img { width: 100%; height: 100%; object-fit: contain; display: block; }
+          </style>
+        </head>
+        <body>${imagesHtml}</body>
+        </html>
+      `);
+      doc.close();
+
+      showToast(`Opening AirPrint for ${docTitle} (${canvases.length} page${canvases.length > 1 ? 's' : ''})...`, 'kelly');
+      setTimeout(() => {
+        try {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        } catch (err) {
+          exportCanvasesToPdf(canvases, `${slugify(docTitle)}.pdf`);
+        }
+      }, 320);
+    }
+
+    function getGradedPacketCanvases(singleOnly = false) {
+      const papers = getPapers();
+      const targets = singleOnly
+        ? papers.filter(p => p.id === getSelectedPaperId())
+        : papers;
+      if (!targets.length) {
+        showToast('No graded papers in this batch yet.', 'amber');
+        return [];
+      }
+      return targets.map(p => {
+        const c = document.createElement('canvas');
+        renderAnnotatedSheet(p, c, true);
+        return c;
+      });
+    }
+
+    function downloadCorrectedPdf(singleOnly = false) {
+      const pages = getGradedPacketCanvases(singleOnly);
+      if (!pages.length) return;
+      const active = getPapers().find(p => p.id === getSelectedPaperId());
+      const suffix = singleOnly && active ? slugify(active.studentName) : 'Graded_Stamped_Packet';
+      exportCanvasesToPdf(pages, `GMES_Panthers_${slugify(getExam().title)}_${suffix}.pdf`);
+    }
+
+    function airdropCorrectedPdf(singleOnly = false) {
+      const pages = getGradedPacketCanvases(singleOnly);
+      if (!pages.length) return;
+      const exam = getExam();
+      const filename = `GMES_Panthers_${slugify(exam.title)}_Graded_Worksheets.pdf`;
+      airdropCanvasesPdf(pages, filename, `${exam.title} — Graded Worksheets`);
+    }
+
+    function airprintCorrectedWorksheets(singleOnly = false) {
+      const pages = getGradedPacketCanvases(singleOnly);
+      if (!pages.length) return;
+      airprintCanvasesPdf(pages, `GMES Panthers — ${getExam().title} Graded Worksheets`);
+    }
+
+    function downloadBlankStudentPdf() {
+      const c = document.createElement('canvas');
+      renderWorksheetTemplate(c, {});
+      exportCanvasesToPdf([c], `GMES_Panthers_${slugify(getExam().title)}_Blank_Sheet.pdf`);
+    }
+
+    function downloadPreNamedRosterPdf() {
+      const roster = getRoster();
+      if (!roster.length) {
+        showToast('Add students to your roster first.', 'amber');
+        return;
+      }
+      const pages = roster.map(st => {
+        const c = document.createElement('canvas');
+        renderWorksheetTemplate(c, { student: st });
+        return c;
+      });
+      exportCanvasesToPdf(pages, `GMES_Panthers_${slugify(getExam().title)}_Class_Packet.pdf`);
+    }
+
+    function downloadTeacherKeyPdf() {
+      const c = document.createElement('canvas');
+      renderWorksheetTemplate(c, { showTeacherKey: true });
+      exportCanvasesToPdf([c], `GMES_Panthers_${slugify(getExam().title)}_Master_Key.pdf`);
+    }
+
+    function downloadCalibrationTestPdf() {
+      const c = document.createElement('canvas');
+      renderWorksheetTemplate(c, { calibrationMode: true });
+      exportCanvasesToPdf([c], 'GMES_Panthers_Camera_Printer_Calibration_Test.pdf');
+    }
+
+    // ==================== CUSTOM INTERVENTION & ENRICHMENT PACKET GENERATOR ====================
+    function buildCustomFollowUpCanvases() {
+      const papers = getPapers();
+      const exam = getExam();
+      if (!papers.length) {
+        showToast('Grade at least one student worksheet first to generate intervention worksheets.', 'amber');
+        return [];
+      }
+
+      return papers.map(p => {
+        const c = document.createElement('canvas');
+        c.width = NORM_W;
+        c.height = NORM_H;
+        const ctx = c.getContext('2d');
+        const combo = getCombinedPaperScore(p);
+        const isMastery = combo.percent >= 85;
+        const missedItems = p.result.items.filter(i => i.status !== 'correct');
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, NORM_W, NORM_H);
+
+        ctx.fillStyle = '#111315';
+        ctx.fillRect(CORNER_MARGIN, CORNER_MARGIN, CORNER_SIZE, CORNER_SIZE);
+        ctx.fillRect(NORM_W - CORNER_MARGIN - CORNER_SIZE, CORNER_MARGIN, CORNER_SIZE, CORNER_SIZE);
+        ctx.fillRect(CORNER_MARGIN, NORM_H - CORNER_MARGIN - CORNER_SIZE, CORNER_SIZE, CORNER_SIZE);
+        ctx.fillRect(NORM_W - CORNER_MARGIN - CORNER_SIZE, NORM_H - CORNER_MARGIN - CORNER_SIZE, CORNER_SIZE, CORNER_SIZE);
+
+        ctx.fillStyle = isMastery ? '#00843D' : '#111315';
+        ctx.fillRect(92, 44, 666, 54);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 18px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          isMastery ? 'GMES PANTHERS · ENRICHMENT CHALLENGE' : 'GMES PANTHERS · GUIDED RETEACH & PRACTICE',
+          110,
+          77
+        );
+
+        ctx.fillStyle = '#E8F7EE';
+        ctx.fillRect(92, 108, 666, 44);
+        ctx.fillStyle = '#111315';
+        ctx.font = '900 16px Inter, sans-serif';
+        ctx.fillText(`Student: ${p.studentName} (#${String(p.studentId).padStart(2, '0')})`, 108, 135);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#00843D';
+        ctx.fillText(`Original Score: ${combo.totalEarned}/${combo.totalPossible} (${combo.percent}%)`, 742, 135);
+
+        ctx.textAlign = 'left';
+        if (isMastery) {
+          ctx.fillStyle = '#111315';
+          ctx.font = '900 17px Inter, sans-serif';
+          ctx.fillText(`Awesome mastery on "${exam.title}"! Complete these Panther Extension Challenges:`, 92, 188);
+
+          ctx.strokeStyle = '#00843D';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(92, 208, 666, 250);
+          ctx.fillStyle = '#00843D';
+          ctx.font = '900 15px Inter, sans-serif';
+          ctx.fillText('Challenge 1: Multi-Step Real-World Application', 110, 236);
+          ctx.fillStyle = '#1E293B';
+          ctx.font = '600 14px Inter, sans-serif';
+          wrapCanvasText(
+            ctx,
+            'Design a real-world Panther Store problem that combines two skills from today’s check. Solve it step-by-step and prove why your answer makes sense.',
+            110,
+            264,
+            630,
+            22
+          );
+
+          ctx.strokeStyle = '#111315';
+          ctx.strokeRect(92, 480, 666, 260);
+          ctx.fillStyle = '#111315';
+          ctx.font = '900 15px Inter, sans-serif';
+          ctx.fillText('Challenge 2: Spot & Fix the Panther Mistake', 110, 508);
+          ctx.fillStyle = '#1E293B';
+          ctx.font = '600 14px Inter, sans-serif';
+          wrapCanvasText(
+            ctx,
+            'A classmate says: "3/5 + 1/5 = 4/10 because you add the top numbers and add the bottom numbers." Write a clear explanation and draw a visual model showing why they are incorrect.',
+            110,
+            536,
+            630,
+            22
+          );
+        } else {
+          const focusItem = missedItems[0] || p.result.items[0];
+          const prob = exam.problems[focusItem.qIndex] || createDefaultProblemBank(1)[0];
+          const missedLabels = missedItems.map(m => `Q${m.qIndex + 1}`).join(', ') || 'Q1';
+
+          ctx.fillStyle = '#111315';
+          ctx.font = '900 16px Inter, sans-serif';
+          ctx.fillText(`Focus Questions to Review: ${missedLabels}  ·  Standard: ${prob.standard || 'Math Skill'}`, 92, 184);
+
+          ctx.fillStyle = '#F8FAFC';
+          ctx.strokeStyle = '#00843D';
+          ctx.lineWidth = 2.5;
+          ctx.fillRect(92, 202, 666, 195);
+          ctx.strokeRect(92, 202, 666, 195);
+
+          ctx.fillStyle = '#00843D';
+          ctx.font = '900 15px Inter, sans-serif';
+          ctx.fillText('WATCH HOW A PANTHER SOLVES IT (WORKED EXAMPLE)', 110, 230);
+
+          ctx.fillStyle = '#111315';
+          ctx.font = '800 14px Inter, sans-serif';
+          wrapCanvasText(ctx, `Sample Problem: ${prob.sampleQ}`, 110, 258, 630, 21);
+
+          ctx.fillStyle = '#1E293B';
+          ctx.font = '600 14px Inter, sans-serif';
+          wrapCanvasText(ctx, `Step-by-Step Solution: ${prob.sampleSteps}`, 110, 314, 630, 21);
+
+          ctx.strokeStyle = '#111315';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(92, 418, 666, 250);
+          ctx.fillStyle = '#111315';
+          ctx.font = '900 15px Inter, sans-serif';
+          ctx.fillText('GUIDED PRACTICE 1 (SHOW YOUR WORK BELOW)', 110, 446);
+          ctx.font = '600 14px Inter, sans-serif';
+          wrapCanvasText(ctx, prob.practice1, 110, 474, 630, 22);
+
+          ctx.strokeRect(92, 688, 666, 290);
+          ctx.font = '900 15px Inter, sans-serif';
+          ctx.fillText('GUIDED PRACTICE 2 (EXPLAIN YOUR THINKING)', 110, 716);
+          ctx.font = '600 14px Inter, sans-serif';
+          wrapCanvasText(ctx, prob.practice2, 110, 744, 630, 22);
+        }
+
+        ctx.fillStyle = '#111315';
+        ctx.font = '700 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('GMES Panthers · Personalized Student Practice Packet', NORM_W / 2, 1044);
+
+        return c;
+      });
+    }
+
+    function downloadCustomFollowUpPacketPdf() {
+      const pages = buildCustomFollowUpCanvases();
+      if (!pages.length) return;
+      exportCanvasesToPdf(pages, `GMES_Panthers_${slugify(getExam().title)}_Intervention_FollowUp_Packet.pdf`);
+    }
+
+    function airdropCustomFollowUpPacket() {
+      const pages = buildCustomFollowUpCanvases();
+      if (!pages.length) return;
+      const exam = getExam();
+      const filename = `GMES_Panthers_${slugify(exam.title)}_Intervention_FollowUp_Packet.pdf`;
+      airdropCanvasesPdf(pages, filename, `${exam.title} — Intervention & Follow-Up Worksheets`);
+    }
+
+    function airprintCustomFollowUpPacket() {
+      const pages = buildCustomFollowUpCanvases();
+      if (!pages.length) return;
+      airprintCanvasesPdf(pages, `GMES Panthers — ${getExam().title} Intervention Packet`);
+    }
+
+    function downloadFourUpFeedbackSlipsPdf() {
+      const papers = getPapers();
+      if (!papers.length) {
+        showToast('Grade at least one worksheet first.', 'amber');
+        return;
+      }
+      const exam = getExam();
+      const pages = [];
+      for (let i = 0; i < papers.length; i += 4) {
+        const c = document.createElement('canvas');
+        c.width = NORM_W;
+        c.height = NORM_H;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, NORM_W, NORM_H);
+
+        ctx.strokeStyle = '#94A3B8';
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.moveTo(NORM_W / 2, 20);
+        ctx.lineTo(NORM_W / 2, NORM_H - 20);
+        ctx.moveTo(20, NORM_H / 2);
+        ctx.lineTo(NORM_W - 20, NORM_H / 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const slice = papers.slice(i, i + 4);
+        slice.forEach((p, idx) => {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          const sx = col * (NORM_W / 2) + 26;
+          const sy = row * (NORM_H / 2) + 26;
+          const sw = NORM_W / 2 - 52;
+          const sh = NORM_H / 2 - 52;
+          const combo = getCombinedPaperScore(p);
+          const missed = p.result.items.filter(it => it.status !== 'correct').map(it => `Q${it.qIndex + 1}`).join(', ') || 'None — 100% Mastery!';
+
+          ctx.strokeStyle = '#00843D';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(sx, sy, sw, sh);
+
+          ctx.fillStyle = '#00843D';
+          ctx.fillRect(sx, sy, sw, 40);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '900 14px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('GMES PANTHERS · FEEDBACK SLIP', sx + 14, sy + 25);
+
+          ctx.fillStyle = '#111315';
+          ctx.font = '900 18px Inter, sans-serif';
+          ctx.fillText(p.studentName, sx + 14, sy + 72);
+
+          ctx.font = '700 13px Inter, sans-serif';
+          ctx.fillStyle = '#475569';
+          ctx.fillText(exam.title, sx + 14, sy + 96);
+
+          ctx.fillStyle = combo.percent >= 85 ? '#00843D' : '#D97706';
+          ctx.font = '900 24px Inter, sans-serif';
+          ctx.fillText(`Score: ${combo.totalEarned}/${combo.totalPossible} (${combo.percent}%)`, sx + 14, sy + 138);
+
+          ctx.fillStyle = '#111315';
+          ctx.font = '800 13px Inter, sans-serif';
+          ctx.fillText('Items to Review:', sx + 14, sy + 176);
+          ctx.font = '600 13px Inter, sans-serif';
+          wrapCanvasText(ctx, missed, sx + 14, sy + 198, sw - 28, 20);
+
+          ctx.fillStyle = '#00632E';
+          ctx.font = '800 13px Inter, sans-serif';
+          wrapCanvasText(
+            ctx,
+            combo.percent >= 85
+              ? 'Next Step: Panther Enrichment Challenge!'
+              : 'Next Step: Complete your Guided Practice sheet & check with teacher.',
+            sx + 14,
+            sy + 275,
+            sw - 28,
+            20
+          );
+        });
+        pages.push(c);
+      }
+      exportCanvasesToPdf(pages, `GMES_Panthers_${slugify(exam.title)}_4Up_Feedback_Slips.pdf`);
+    }
+
+    function buildGradebookCsvString() {
+      const papers = getPapers();
+      const lines = ['Student ID,Student Name,MC Earned,MC Possible,Written Points,Final Percent,Missed Items'];
+      getRoster().forEach(st => {
+        const p = papers.find(x => x.studentId === st.id);
+        const combo = p ? getCombinedPaperScore(p) : null;
+        const missed = p ? p.result.items.filter(i => i.status !== 'correct').map(i => `Q${i.qIndex + 1}`).join(' ') : '';
+        lines.push(`"${st.id}","${st.name.replace(/"/g, '""')}","${combo ? combo.mcEarned : ''}","${combo ? combo.mcTotal : ''}","${combo && combo.hasWritten ? combo.wEarned : ''}","${combo ? combo.percent + '%' : ''}","${missed}"`);
+      });
+      return lines.join('\n');
+    }
+
+    async function airdropGradebookCsv() {
+      const exam = getExam();
+      const filename = `GMES_Panthers_${slugify(exam.title)}_Grades.csv`;
+      const csvText = buildGradebookCsvString();
+      const file = new File([csvText], filename, { type: 'text/csv' });
+
+      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: `${exam.title} — Gradebook Spreadsheet`,
+            text: `GMES Panthers Gradebook CSV for ${exam.title}`
+          });
+          showToast(`Shared ${filename} via AirDrop!`, 'kelly');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded ${filename} (AirDrop sheet is available on iPad/Mac Safari).`, 'amber');
+    }
+
+    // ==================== HANDS-FREE IPAD LIVE CAMERA SCANNER ====================
+    function drawCameraStandbyPoster() {
+      const c = document.getElementById('camOverlayCanvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      c.width = 800;
+      c.height = 600;
+      ctx.fillStyle = '#0B0F0D';
+      ctx.fillRect(0, 0, 800, 600);
+
+      ctx.strokeStyle = '#00843D';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([18, 12]);
+      ctx.strokeRect(140, 50, 520, 500);
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 22px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('GMES PANTHERS · HANDS-FREE IPAD SCANNER', 400, 265);
+
+      ctx.fillStyle = '#34D399';
+      ctx.font = '700 14px Inter, sans-serif';
+      ctx.fillText('Tap "Start Real Camera" (or "iPad Offline Snap" in Files app)', 400, 300);
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 13px Inter, sans-serif';
+      ctx.fillText('Hold iPad over student worksheet — auto-snaps when focused & locked', 400, 328);
+    }
+
+    async function startLiveCamera() {
+      const video = document.getElementById('camVideo');
+      const statusBadge = document.getElementById('camStatusBadge');
+      const statusDot = document.getElementById('camStatusDot');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Use "iPad Offline Snap" button next to Start Camera when running from local file://.', 'amber');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false
+        });
+        state.camStream = stream;
+        video.srcObject = stream;
+        video.classList.remove('hidden');
+        document.getElementById('startCamBtn').classList.add('hidden');
+        document.getElementById('stopCamBtn').classList.remove('hidden');
+        statusDot.className = 'w-3 h-3 rounded-full bg-[#34D399] animate-ping';
+        statusBadge.textContent = 'Live Camera Active — Hover Over Student Paper';
+        runCameraLoop();
+      } catch (err) {
+        showToast('Camera permission blocked or local file mode — tap "iPad Offline Snap" to scan with your iPad camera!', 'amber');
+      }
+    }
+
+    function stopLiveCamera() {
+      if (state.camAnimId) cancelAnimationFrame(state.camAnimId);
+      state.camAnimId = null;
+      if (state.camStream) {
+        state.camStream.getTracks().forEach(t => t.stop());
+        state.camStream = null;
+      }
+      const video = document.getElementById('camVideo');
+      video.classList.add('hidden');
+      document.getElementById('startCamBtn').classList.remove('hidden');
+      document.getElementById('stopCamBtn').classList.add('hidden');
+      document.getElementById('camStatusDot').className = 'w-3 h-3 rounded-full bg-slate-500';
+      document.getElementById('camStatusBadge').textContent = 'Scanner Standby';
+      drawCameraStandbyPoster();
+    }
+
+    function runCameraLoop() {
+      const video = document.getElementById('camVideo');
+      const overlay = document.getElementById('camOverlayCanvas');
+      const octx = overlay.getContext('2d');
+      const probe = document.createElement('canvas');
+      probe.width = 320;
+      probe.height = 240;
+      const pctx = probe.getContext('2d');
+
+      let prevFrame = null;
+
+      function tick() {
+        if (!state.camStream) return;
+        overlay.width = video.videoWidth || 800;
+        overlay.height = video.videoHeight || 600;
+        octx.clearRect(0, 0, overlay.width, overlay.height);
+
+        if (video.readyState >= 2) {
+          pctx.drawImage(video, 0, 0, 320, 240);
+          const img = pctx.getImageData(0, 0, 320, 240).data;
+
+          let centerBright = 0;
+          let sharpness = 0;
+          let motion = 0;
+          let samples = 0;
+          for (let y = 30; y < 210; y += 3) {
+            for (let x = 50; x < 270; x += 3) {
+              const i = (y * 320 + x) * 4;
+              const lum = 0.299 * img[i] + 0.587 * img[i + 1] + 0.114 * img[i + 2];
+              if (lum > 135) centerBright++;
+              const rightLum = 0.299 * img[i + 12] + 0.587 * img[i + 13] + 0.114 * img[i + 14];
+              sharpness += Math.abs(lum - rightLum);
+              if (prevFrame) motion += Math.abs(lum - prevFrame[samples]);
+              samples++;
+            }
+          }
+
+          const curLum = new Float32Array(samples);
+          let k = 0;
+          for (let y = 30; y < 210; y += 3) {
+            for (let x = 50; x < 270; x += 3) {
+              const i = (y * 320 + x) * 4;
+              curLum[k++] = 0.299 * img[i] + 0.587 * img[i + 1] + 0.114 * img[i + 2];
+            }
+          }
+          prevFrame = curLum;
+
+          const brightRatio = centerBright / Math.max(1, samples);
+          const avgSharp = sharpness / Math.max(1, samples);
+          const avgMotion = motion / Math.max(1, samples);
+
+          const pageFocused = brightRatio > 0.45 && avgSharp > 6.5 && avgMotion < 7.5;
+
+          if (state.waitingForLiftReset) {
+            if (brightRatio < 0.35 || avgMotion > 14) {
+              state.waitingForLiftReset = false;
+              state.lockFrames = 0;
+              document.getElementById('scanFlashBanner').classList.add('hidden');
+              document.getElementById('camStatusBadge').textContent = 'Ready — Hover Over Next Student Paper';
+            }
+          } else if (document.getElementById('autoSnapChk').checked && pageFocused) {
+            state.lockFrames = Math.min(14, state.lockFrames + 1);
+          } else {
+            state.lockFrames = Math.max(0, state.lockFrames - 1);
+          }
+
+          const lockPct = Math.round((state.lockFrames / 14) * 100);
+          document.getElementById('snapProgressBar').style.width = `${lockPct}%`;
+          document.getElementById('snapPctText').textContent = `${lockPct}%`;
+
+          const padX = overlay.width * 0.15;
+          const padY = overlay.height * 0.08;
+          const boxW = overlay.width * 0.7;
+          const boxH = overlay.height * 0.84;
+          octx.strokeStyle = lockPct > 60 ? '#34D399' : '#00843D';
+          octx.lineWidth = lockPct > 60 ? 6 : 4;
+          octx.strokeRect(padX, padY, boxW, boxH);
+
+          if (state.lockFrames >= 14 && !state.waitingForLiftReset) {
+            state.lockFrames = 0;
+            const snap = document.createElement('canvas');
+            snap.width = NORM_W;
+            snap.height = NORM_H;
+            snap.getContext('2d').drawImage(video, padX, padY, boxW, boxH, 0, 0, NORM_W, NORM_H);
+            handleLiveCapturedCanvas(snap);
+          }
+        }
+
+        state.camAnimId = requestAnimationFrame(tick);
+      }
+      state.camAnimId = requestAnimationFrame(tick);
+    }
+
+    function handleLiveCapturedCanvas(snapCanvas) {
+      const graded = gradeNormalizedSheet(snapCanvas);
+      const papers = getPapers();
+      const dupGuard = document.getElementById('dupGuardChk').checked;
+      const existing = papers.find(p => p.studentId === graded.studentId);
+
+      if (dupGuard && existing) {
+        state.pendingDuplicatePaper = graded;
+        const combo = getCombinedPaperScore(existing);
+        document.getElementById('duplicateScanMsg').textContent =
+          `${existing.studentName} already has a graded worksheet (${combo.percent}%). Would you like to replace it or keep both?`;
+        document.getElementById('duplicateScanModal').classList.remove('hidden');
+        state.waitingForLiftReset = document.getElementById('walkAroundResetChk').checked;
+        return;
+      }
+
+      commitScannedPaper(graded);
+    }
+
+    function commitScannedPaper(graded) {
+      const papers = getPapers();
+      papers.push(graded);
+      state.selectedPaperId = graded.id;
+      state.targetStudentId = null;
+      if (document.getElementById('walkAroundResetChk').checked) {
+        state.waitingForLiftReset = true;
+      }
+      playChime('success');
+
+      const combo = getCombinedPaperScore(graded);
+      const banner = document.getElementById('scanFlashBanner');
+      document.getElementById('scanFlashName').textContent = `${graded.studentName} (#${String(graded.studentId).padStart(2, '0')})`;
+      document.getElementById('scanFlashScore').textContent = `${combo.totalEarned}/${combo.totalPossible} · ${combo.percent}%`;
+      banner.classList.remove('hidden');
+
+      refreshAllViews();
+      showToast(`Graded ${graded.studentName}: ${combo.percent}%`, 'kelly');
+    }
+
+    function simulateLiveDeskScan() {
+      const exam = getExam();
+      const roster = getRoster();
+      const gradedIds = new Set(getPapers().map(p => p.studentId));
+      const nextStudent =
+        (state.targetStudentId && roster.find(s => s.id === state.targetStudentId)) ||
+        roster.find(s => !gradedIds.has(s.id)) ||
+        roster[Math.floor(Math.random() * roster.length)];
+
+      const answers = {};
+      for (let q = 0; q < exam.qCount; q++) {
+        const key = (exam.keys[q] || ['B'])[0];
+        const choices = getRowChoices(exam);
+        answers[q] = Math.random() > 0.2 ? key : (choices.find(c => c !== key) || 'A');
+      }
+      answers._handwritingText = 'Water evaporates into gas vapor and leaves salt crystals behind.';
+
+      const raw = document.createElement('canvas');
+      renderWorksheetTemplate(raw, { student: nextStudent, filledAnswers: answers });
+      const graded = gradeNormalizedSheet(raw, nextStudent);
+      commitScannedPaper(graded);
+    }
+
+    // ==================== LOCAL ON-DEVICE WRITTEN RESPONSE AI SCORER ====================
+    function stemToken(word) {
+      return word.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/(ing|ed|es|s)$/, '');
+    }
+
+    function runLocalWrittenResponseGrader() {
+      const rubric = document.getElementById('aiRubricInput').value || '';
+      const response = document.getElementById('aiStudentTextInput').value || '';
+      const box = document.getElementById('aiGradeResultBox');
+      if (!box) return 2;
+
+      const rubricTokens = Array.from(new Set(rubric.split(/\s+/).map(stemToken).filter(w => w.length > 3)));
+      const respTokens = new Set(response.split(/\s+/).map(stemToken).filter(w => w.length > 3));
+
+      let hits = 0;
+      rubricTokens.forEach(tok => {
+        if (respTokens.has(tok)) hits++;
+      });
+
+      const ratio = rubricTokens.length ? hits / rubricTokens.length : 0;
+      const hasMisconception = /disappear|vanish|lost|destroy/i.test(response) && !/not lost/i.test(response);
+
+      let pts = 1;
+      let feedback = 'Partial explanation — review key vocabulary from the rubric.';
+      if (ratio >= 0.48 && !hasMisconception) {
+        pts = 3;
+        feedback = 'Mastery (3/3): Accurately explains phase change and conservation of matter!';
+      } else if (ratio >= 0.25) {
+        pts = 2;
+        feedback = 'Developing (2/3): Captures part of the process; add detail about total mass.';
+      } else if (hasMisconception) {
+        pts = 1;
+        feedback = 'Misconception Flagged (1/3): Student suggests matter disappears instead of changing state.';
+      }
+
+      box.innerHTML = `<span class="px-2 py-0.5 rounded-lg bg-[#00843D] text-white font-black mr-2">${pts} / 3 pts</span>${escapeHtml(feedback)}`;
+      return pts;
+    }
+
+    // ==================== UI RENDERERS ====================
+    function renderHeaderSelectors() {
+      const classSel = document.getElementById('classSelect');
+      classSel.innerHTML = state.classes
+        .map(c => `<option value="${c.id}" ${c.id === state.activeClassId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`)
+        .join('');
+
+      const examSel = document.getElementById('examSelect');
+      examSel.innerHTML = state.exams
+        .map(e => `<option value="${e.id}" ${e.id === state.activeExamId ? 'selected' : ''}>${escapeHtml(e.title)}</option>`)
+        .join('');
+    }
+
+    function renderSavedLayoutsDropdown() {
+      const sel = document.getElementById('savedLayoutSelect');
+      if (!sel) return;
+      sel.innerHTML = `<option value="">Saved Layouts (${state.savedLayouts.length})...</option>` +
+        state.savedLayouts.map((l, idx) => `<option value="${idx}">${escapeHtml(l.name)}</option>`).join('');
+    }
+
+    function renderCorrectorTab() {
+      const exam = getExam();
+      const papers = getPapers();
+      document.getElementById('correctorExamHeading').textContent = exam.title;
+      document.getElementById('gradedCountBadge').textContent = String(papers.length);
+      document.getElementById('writtenBoxCountBadge').textContent = String(papers.length);
+
+      const filtered = papers.filter(p => {
+        const combo = getCombinedPaperScore(p);
+        const matchesSearch = !state.paperSearch || p.studentName.toLowerCase().includes(state.paperSearch.toLowerCase());
+        if (!matchesSearch) return false;
+        if (state.paperFilter === 'flagged') return p.result.flaggedCount > 0;
+        if (state.paperFilter === 'reteach') return combo.percent < 85;
+        if (state.paperFilter === 'mastery') return combo.percent >= 85;
+        return true;
+      });
+
+      const listEl = document.getElementById('paperListContainer');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-500 font-semibold">No matching graded worksheets yet.</div>`;
+      } else {
+        const activeId = getSelectedPaperId();
+        listEl.innerHTML = filtered.map(p => {
+          const combo = getCombinedPaperScore(p);
+          const isSelected = p.id === activeId;
+          const badgeClass = combo.percent >= 85
+            ? 'bg-[#00843D] text-white'
+            : 'bg-amber-100 text-amber-900 border border-amber-400';
+          return `
+            <button type="button" data-paperid="${p.id}" class="paper-row-btn w-full text-left p-2.5 rounded-xl border-2 transition flex items-center justify-between gap-2 ${isSelected ? 'bg-[#E8F7EE] border-[#00843D]' : 'bg-white border-slate-200 hover:border-slate-400'}">
+              <div class="min-w-0">
+                <div class="text-xs font-black text-[#111315] truncate">${escapeHtml(p.studentName)}</div>
+                <div class="text-[10px] font-bold text-slate-500">ID #${String(p.studentId).padStart(2, '0')} · ${combo.totalEarned}/${combo.totalPossible} pts${p.result.flaggedCount ? ` · ⚑ ${p.result.flaggedCount}` : ''}</div>
+              </div>
+              <span class="px-2 py-1 rounded-lg text-xs font-black shrink-0 ${badgeClass}">${combo.percent}%</span>
+            </button>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.paper-row-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedPaperId = btn.dataset.paperid;
+            renderCorrectorTab();
+          });
+        });
+      }
+
+      const activePaper = papers.find(p => p.id === getSelectedPaperId());
+      const canvas = document.getElementById('annotatedCanvas');
+      if (!activePaper) {
+        document.getElementById('activePaperTitle').textContent = 'No Worksheet Selected';
+        document.getElementById('activePaperSubtitle').textContent = 'Upload a PDF or scan with iPad';
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, NORM_W, NORM_H);
+        ctx.fillStyle = '#64748B';
+        ctx.font = '800 20px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Upload a PDF or scan a student sheet to view graded stamps', NORM_W / 2, NORM_H / 2);
+        return;
+      }
+
+      document.getElementById('activePaperTitle').textContent = `${activePaper.studentName} (#${String(activePaper.studentId).padStart(2, '0')})`;
+      document.getElementById('activePaperSubtitle').textContent = activePaper.rotated180
+        ? 'Auto-rotated 180° upright · Click any bubble row to override'
+        : 'Click any bubble row to override read';
+
+      renderAnnotatedSheet(activePaper, canvas, false);
+
+      const combo = getCombinedPaperScore(activePaper);
+      document.getElementById('activeScoreFraction').textContent = `${combo.totalEarned} / ${combo.totalPossible}`;
+      document.getElementById('activeScoreBreakdownText').textContent = combo.hasWritten
+        ? `MC: ${combo.mcEarned}/${combo.mcTotal}  +  Written: ${combo.wEarned}/3`
+        : `Multiple Choice: ${combo.mcEarned}/${combo.mcTotal}`;
+      document.getElementById('activeScorePctBadge').textContent = `${combo.percent}%`;
+
+      const wCard = document.getElementById('activeWrittenCard');
+      wCard.classList.toggle('hidden', exam.writtenBox !== 'on');
+      if (exam.writtenBox === 'on') {
+        const wCnv = document.getElementById('activeWrittenCropCanvas');
+        wCnv.getContext('2d').drawImage(activePaper.writtenCrop, 0, 0, wCnv.width, wCnv.height);
+        document.getElementById('activeWrittenStatusLabel').textContent =
+          combo.hasWritten ? `Scored: ${combo.wEarned}/3 pts` : 'Tap 0–3 pts';
+        document.querySelectorAll('.active-wscore-btn').forEach(btn => {
+          const val = Number(btn.dataset.wscore);
+          const active = activePaper.writtenScore === val;
+          btn.className = `active-wscore-btn px-2.5 py-1 rounded-lg border text-xs font-black ${active ? 'bg-[#00843D] text-white border-[#00843D]' : 'bg-white text-[#111315] border-slate-300 hover:bg-[#E8F7EE]'}`;
+        });
+      }
+
+      const choices = getRowChoices(exam);
+      const breakdownEl = document.getElementById('itemBreakdownList');
+      breakdownEl.innerHTML = activePaper.result.items.map(it => {
+        const isRight = it.status === 'correct';
+        const rowTone = isRight ? 'bg-white border-slate-200' : 'bg-rose-50/70 border-rose-300';
+        const choiceBtns = choices.map(ch => {
+          const picked = it.selected.includes(ch);
+          const isKey = it.keyChoices.includes(ch);
+          let cls = 'bg-slate-100 text-slate-700 border-slate-300';
+          if (picked && isKey) cls = 'bg-[#00843D] text-white border-[#00843D]';
+          else if (picked && !isKey) cls = 'bg-rose-600 text-white border-rose-600';
+          else if (!picked && isKey) cls = 'bg-[#E8F7EE] text-[#00632E] border-[#00843D]';
+          return `<button type="button" data-qidx="${it.qIndex}" data-choice="${ch}" class="item-override-btn w-6 h-6 rounded-lg border text-[11px] font-black ${cls}">${ch}</button>`;
+        }).join('');
+
+        return `
+          <div class="flex items-center justify-between p-2 rounded-xl border ${rowTone}">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-black w-7 text-[#111315]">Q${it.qIndex + 1}</span>
+              <span class="text-[11px] font-extrabold ${isRight ? 'text-[#00843D]' : 'text-rose-700'}">${isRight ? '✓' : '✗'}</span>
+            </div>
+            <div class="flex items-center gap-1">${choiceBtns}</div>
+          </div>
+        `;
+      }).join('');
+
+      breakdownEl.querySelectorAll('.item-override-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          overridePaperItemChoice(activePaper, Number(btn.dataset.qidx), btn.dataset.choice);
+        });
+      });
+    }
+
+    function overridePaperItemChoice(paper, qIdx, choice) {
+      const exam = getExam();
+      const item = paper.result.items[qIdx];
+      if (!item) return;
+      item.selected = [choice];
+      item.manualOverride = true;
+      const keyChoices = exam.keys[qIdx] || ['B'];
+      const weight = Number(exam.weights[qIdx] ?? 1);
+      if (keyChoices.includes(choice)) {
+        item.status = 'correct';
+        item.earned = weight;
+      } else {
+        item.status = 'incorrect';
+        item.earned = 0;
+      }
+      paper.result.mcEarned = paper.result.items.reduce((s, x) => s + x.earned, 0);
+      paper.result.flaggedCount = paper.result.items.filter(x => x.status === 'flagged' || x.status === 'blank').length;
+      refreshAllViews();
+    }
+
+    function renderScannerTab() {
+      const roster = getRoster();
+      const papers = getPapers();
+      const grid = document.getElementById('classroomCheckoffGrid');
+      const gradedCount = roster.filter(st => papers.some(p => p.studentId === st.id)).length;
+      document.getElementById('checkoffSummaryText').textContent = `${gradedCount} / ${roster.length} Graded`;
+      document.getElementById('clearTargetStudentBtn').classList.toggle('hidden', !state.targetStudentId);
+
+      grid.innerHTML = roster.map(st => {
+        const paper = papers.find(p => p.studentId === st.id);
+        const combo = paper ? getCombinedPaperScore(paper) : null;
+        const isTargeted = state.targetStudentId === st.id;
+        let cls = 'bg-slate-50 text-[#111315] border-slate-300 hover:border-[#00843D]';
+        if (isTargeted) cls = 'bg-amber-100 text-amber-950 border-amber-500 ring-2 ring-amber-400';
+        else if (paper) cls = 'bg-[#E8F7EE] text-[#00632E] border-[#00843D]';
+        return `
+          <button type="button" data-stid="${st.id}" class="checkoff-pill px-2.5 py-1.5 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 transition ${cls}">
+            <span>${paper ? '✓' : '•'}</span>
+            <span>${escapeHtml(st.name)}</span>
+            ${combo ? `<span class="px-1.5 py-0.5 rounded bg-[#00843D] text-white text-[10px] font-black">${combo.percent}%</span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.checkoff-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.stid);
+          state.targetStudentId = state.targetStudentId === id ? null : id;
+          renderScannerTab();
+          if (state.targetStudentId) {
+            const st = roster.find(s => s.id === id);
+            showToast(`Next scan will be assigned directly to ${st ? st.name : 'Student'}.`, 'kelly');
+          }
+        });
+      });
+
+      const logEl = document.getElementById('liveScanLogList');
+      if (!papers.length) {
+        logEl.innerHTML = `<p class="text-xs text-slate-500 font-semibold">No scans captured in this session yet.</p>`;
+      } else {
+        logEl.innerHTML = [...papers].reverse().slice(0, 8).map(p => {
+          const combo = getCombinedPaperScore(p);
+          return `
+            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+              <span class="font-extrabold text-[#111315]">${escapeHtml(p.studentName)}</span>
+              <span class="px-2 py-0.5 rounded-lg bg-[#00843D] text-white font-black">${combo.percent}%</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderAnswerKeyTab() {
+      const exam = getExam();
+      document.getElementById('examTitleInput').value = exam.title;
+      document.getElementById('examQCountSelect').value = String(exam.qCount);
+      document.getElementById('examSchemaSelect').value = exam.schema;
+      document.getElementById('examDotsSelect').value = exam.dots;
+      document.getElementById('examWrittenBoxSelect').value = exam.writtenBox;
+      document.getElementById('customMapActiveChk').checked = Boolean(exam.useCustomMap);
+      document.getElementById('customSlidersPanel').classList.toggle('hidden', !exam.useCustomMap);
+
+      if (exam.customConfig) {
+        document.getElementById('custXSlider').value = exam.customConfig.leftPct ?? 73;
+        document.getElementById('custYSlider').value = exam.customConfig.topPct ?? 24;
+        document.getElementById('custRowGapSlider').value = exam.customConfig.rowGap ?? 68;
+        document.getElementById('custColGapSlider').value = exam.customConfig.colGap ?? 45;
+      }
+
+      const pinSel = document.getElementById('pinTargetQSelect');
+      pinSel.innerHTML = Array.from({ length: exam.qCount }, (_, i) =>
+        `<option value="${i}" ${i === state.pinTargetQ ? 'selected' : ''}>Q${i + 1}</option>`
+      ).join('');
+
+      const choices = getRowChoices(exam);
+      const container = document.getElementById('answerKeyRows');
+      container.innerHTML = Array.from({ length: exam.qCount }, (_, q) => {
+        const keyList = exam.keys[q] || ['B'];
+        const prob = exam.problems[q] || createDefaultProblemBank(exam.qCount)[q];
+        const weight = exam.weights[q] ?? 1;
+        const isMulti = Boolean(exam.multiSelect[q]);
+
+        const btns = choices.map(ch => {
+          const active = keyList.includes(ch);
+          return `<button type="button" data-q="${q}" data-ch="${ch}" class="key-bubble-btn w-7 h-7 rounded-full border-2 text-xs font-black transition ${active ? 'bg-[#00843D] text-white border-[#00843D]' : 'bg-white text-[#111315] border-slate-300 hover:border-[#00843D]'}">${ch}</button>`;
+        }).join('');
+
+        return `
+          <div class="p-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-xl bg-[#111315] text-white text-xs font-black flex items-center justify-center">Q${q + 1}</span>
+                <div class="flex items-center gap-1">${btns}</div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <input type="text" data-q="${q}" value="${escapeHtml(prob.standard || '')}" placeholder="Standard" class="std-tag-input w-24 px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-bold bg-white" title="Standard / Skill Tag" />
+                <select data-q="${q}" class="weight-select px-1.5 py-1 rounded-lg border border-slate-300 text-[11px] font-bold bg-white">
+                  <option value="1" ${weight === 1 ? 'selected' : ''}>1 pt</option>
+                  <option value="2" ${weight === 2 ? 'selected' : ''}>2 pts</option>
+                  <option value="0" ${weight === 0 ? 'selected' : ''}>Bonus</option>
+                </select>
+                <label class="flex items-center gap-1 text-[11px] font-bold text-slate-600 cursor-pointer">
+                  <input type="checkbox" data-q="${q}" ${isMulti ? 'checked' : ''} class="multi-chk accent-[#00843D]" />
+                  <span>Multi</span>
+                </label>
+              </div>
+            </div>
+            <input type="text" data-q="${q}" value="${escapeHtml(prob.sampleSteps || '')}" placeholder="Worked example explanation for reteach packet..." class="reteach-tip-input w-full px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] text-slate-700 font-medium" />
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.key-bubble-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const q = Number(btn.dataset.q);
+          const ch = btn.dataset.ch;
+          if (exam.multiSelect[q]) {
+            const cur = new Set(exam.keys[q] || []);
+            if (cur.has(ch) && cur.size > 1) cur.delete(ch);
+            else cur.add(ch);
+            exam.keys[q] = Array.from(cur);
+          } else {
+            exam.keys[q] = [ch];
+          }
+          rescoreAllPapers();
+          renderAnswerKeyTab();
+          refreshAllViews();
+        });
+      });
+
+      container.querySelectorAll('.std-tag-input').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const q = Number(inp.dataset.q);
+          exam.problems[q].standard = inp.value;
+          autoSaveStudioToLocal();
+        });
+      });
+
+      container.querySelectorAll('.weight-select').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const q = Number(sel.dataset.q);
+          exam.weights[q] = Number(sel.value);
+          rescoreAllPapers();
+          refreshAllViews();
+        });
+      });
+
+      container.querySelectorAll('.multi-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const q = Number(chk.dataset.q);
+          exam.multiSelect[q] = chk.checked;
+          rescoreAllPapers();
+          refreshAllViews();
+        });
+      });
+
+      container.querySelectorAll('.reteach-tip-input').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const q = Number(inp.dataset.q);
+          exam.problems[q].sampleSteps = inp.value;
+          autoSaveStudioToLocal();
+        });
+      });
+
+      renderTemplatePreview();
+    }
+
+    function renderTemplatePreview() {
+      const cnv = document.getElementById('templatePreviewCanvas');
+      if (!cnv) return;
+      renderWorksheetTemplate(cnv, { showTeacherKey: true });
+    }
+
+    function renderAnalyticsTab() {
+      const exam = getExam();
+      const roster = getRoster();
+      const papers = getPapers();
+
+      document.getElementById('kpiActiveClassLabel').textContent = getActiveClass().name;
+      document.getElementById('kpiGradedProgress').textContent = `${papers.length} / ${roster.length}`;
+
+      if (!papers.length) {
+        document.getElementById('kpiAvgScore').textContent = '—';
+        document.getElementById('kpiMasteryCount').textContent = '0';
+        document.getElementById('kpiReteachCount').textContent = '0';
+      } else {
+        const scores = papers.map(p => getCombinedPaperScore(p).percent);
+        const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+        const mastery = scores.filter(s => s >= 85).length;
+        const reteach = scores.filter(s => s < 85).length;
+        document.getElementById('kpiAvgScore').textContent = `${avg}%`;
+        document.getElementById('kpiMasteryCount').textContent = String(mastery);
+        document.getElementById('kpiReteachCount').textContent = String(reteach);
+      }
+
+      const stdMap = {};
+      for (let q = 0; q < exam.qCount; q++) {
+        const std = (exam.problems[q] && exam.problems[q].standard) || 'General Math';
+        if (!stdMap[std]) stdMap[std] = { earned: 0, possible: 0, qs: [] };
+        stdMap[std].qs.push(`Q${q + 1}`);
+        papers.forEach(p => {
+          const it = p.result.items[q];
+          if (it) {
+            stdMap[std].earned += it.earned;
+            stdMap[std].possible += it.weight;
+          }
+        });
+      }
+
+      const stdEl = document.getElementById('standardsMasteryTable');
+      stdEl.innerHTML = Object.entries(stdMap).map(([std, info]) => {
+        const pct = info.possible ? Math.round((info.earned / info.possible) * 100) : 0;
+        const barColor = pct >= 85 ? 'bg-[#00843D]' : pct >= 65 ? 'bg-amber-500' : 'bg-rose-600';
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center justify-between text-xs font-black mb-1">
+              <span>${escapeHtml(std)} <span class="text-slate-500 font-semibold">(${info.qs.join(', ')})</span></span>
+              <span class="text-[#00843D]">${info.possible ? pct + '%' : 'No scans yet'}</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} transition-all" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const itemBarsEl = document.getElementById('itemAccuracyBars');
+      itemBarsEl.innerHTML = Array.from({ length: exam.qCount }, (_, q) => {
+        let right = 0;
+        papers.forEach(p => {
+          if (p.result.items[q] && p.result.items[q].status === 'correct') right++;
+        });
+        const pct = papers.length ? Math.round((right / papers.length) * 100) : 0;
+        return `
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-8 font-black text-[#111315]">Q${q + 1}</span>
+            <div class="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+              <div class="h-full ${pct >= 80 ? 'bg-[#00843D]' : 'bg-amber-500'}" style="width: ${pct}%"></div>
+            </div>
+            <span class="w-10 text-right font-extrabold text-slate-700">${pct}%</span>
+          </div>
+        `;
+      }).join('');
+
+      const tbody = document.getElementById('gradebookTableBody');
+      tbody.innerHTML = roster.map(st => {
+        const p = papers.find(x => x.studentId === st.id);
+        const combo = p ? getCombinedPaperScore(p) : null;
+        const missed = p
+          ? (p.result.items.filter(i => i.status !== 'correct').map(i => `Q${i.qIndex + 1}`).join(', ') || 'None')
+          : '—';
+        const pathway = !combo
+          ? '<span class="text-slate-400 font-semibold">Pending</span>'
+          : combo.percent >= 85
+            ? '<span class="px-2 py-0.5 rounded-full bg-[#E8F7EE] text-[#00632E] font-black">Enrichment</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-black">Guided Reteach</span>';
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-black text-slate-500">#${String(st.id).padStart(2, '0')}</td>
+            <td class="py-2 px-3 font-extrabold text-[#111315]">${escapeHtml(st.name)}</td>
+            <td class="py-2 px-3 font-bold">${combo ? `${combo.mcEarned}/${combo.mcTotal}` : '—'}</td>
+            <td class="py-2 px-3 font-bold">${combo && combo.hasWritten ? `${combo.wEarned}/3` : '—'}</td>
+            <td class="py-2 px-3 font-black ${combo && combo.percent >= 85 ? 'text-[#00843D]' : 'text-[#111315]'}">${combo ? combo.percent + '%' : '—'}</td>
+            <td class="py-2 px-3">${pathway}</td>
+            <td class="py-2 px-3 text-slate-600 font-semibold">${escapeHtml(missed)}</td>
+            <td class="py-2 px-3 text-right">
+              <button type="button" data-delstid="${st.id}" class="del-student-btn text-rose-600 hover:underline font-bold text-[11px]">Remove</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('.del-student-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.delstid);
+          getActiveClass().roster = getRoster().filter(s => s.id !== id);
+          refreshAllViews();
+        });
+      });
+    }
+
+    function renderWrittenSpeedGraderModal() {
+      const papers = getPapers();
+      const list = document.getElementById('writtenSpeedGraderList');
+      if (!papers.length) {
+        list.innerHTML = `<p class="text-xs text-slate-500">No graded worksheets in this batch yet.</p>`;
+        return;
+      }
+      list.innerHTML = papers.map((p, idx) => `
+        <div class="p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-[#111315]">${escapeHtml(p.studentName)} (#${String(p.studentId).padStart(2, '0')})</span>
+            <div class="flex items-center gap-1">
+              ${[0, 1, 2, 3].map(pt => `
+                <button type="button" data-pid="${p.id}" data-pt="${pt}" class="modal-wscore-btn px-2.5 py-1 rounded-lg border text-xs font-black ${p.writtenScore === pt ? 'bg-[#00843D] text-white border-[#00843D]' : 'bg-white text-[#111315] border-slate-300'}">${pt} pt</button>
+              `).join('')}
+            </div>
+          </div>
+          <canvas id="modalCropCnv_${idx}" width="730" height="175" class="w-full h-auto rounded-xl border border-slate-300 bg-white"></canvas>
+        </div>
+      `).join('');
+
+      papers.forEach((p, idx) => {
+        const c = document.getElementById(`modalCropCnv_${idx}`);
+        if (c) c.getContext('2d').drawImage(p.writtenCrop, 0, 0, c.width, c.height);
+      });
+
+      list.querySelectorAll('.modal-wscore-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = getPapers().find(x => x.id === btn.dataset.pid);
+          if (!p) return;
+          p.writtenScore = Number(btn.dataset.pt);
+          renderWrittenSpeedGraderModal();
+          refreshAllViews();
+        });
+      });
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-view').forEach(sec => {
+        sec.classList.toggle('hidden', sec.id !== `view-${tabName}`);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'tab-btn px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition whitespace-nowrap bg-[#00843D] text-white shadow'
+          : 'tab-btn px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition whitespace-nowrap text-slate-300 hover:bg-slate-800';
+      });
+      refreshAllViews();
+    }
+
+    function refreshAllViews() {
+      renderHeaderSelectors();
+      renderCorrectorTab();
+      renderScannerTab();
+      renderAnalyticsTab();
+      if (state.activeTab === 'key') renderTemplatePreview();
+      autoSaveStudioToLocal();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // ==================== NEW CHECK BY CAMERA MODAL ====================
+    function openNewCheckModal() {
+      state.pendingBlankCanvas = null;
+      document.getElementById('newCheckTitleInput').value = `Check #${state.exams.length + 1} — Math Exit Ticket`;
+      const c = document.getElementById('blankPreviewCanvas');
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0B0F0D';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 16px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Tap "Live Camera" or "Snap / Upload File" to capture blank worksheet', c.width / 2, c.height / 2);
+      document.getElementById('newCheckModal').classList.remove('hidden');
+    }
+
+    function closeNewCheckModal() {
+      if (state.blankCamStream) {
+        state.blankCamStream.getTracks().forEach(t => t.stop());
+        state.blankCamStream = null;
+      }
+      document.getElementById('blankCamVideo').classList.add('hidden');
+      document.getElementById('newCheckModal').classList.add('hidden');
+    }
+
+    // ==================== EVENT BINDINGS ====================
+    function bindEvents() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('classSelect').addEventListener('change', (e) => {
+        state.activeClassId = e.target.value;
+        refreshAllViews();
+      });
+
+      document.getElementById('addClassBtn').addEventListener('click', () => {
+        const num = state.classes.length + 1;
+        const newCls = {
+          id: 'cls-' + Date.now(),
+          name: `Period ${num} Panthers`,
+          roster: [{ id: 1, name: 'Jordan Lee' }, { id: 2, name: 'Taylor Cruz' }, { id: 3, name: 'Alex Morgan' }]
+        };
+        state.classes.push(newCls);
+        state.activeClassId = newCls.id;
+        refreshAllViews();
+        showToast(`Created "${newCls.name}" — rename or bulk-paste roster in Tab 4.`, 'kelly');
+      });
+
+      document.getElementById('examSelect').addEventListener('change', (e) => {
+        state.activeExamId = e.target.value;
+        state.selectedPaperId = null;
+        renderAnswerKeyTab();
+        refreshAllViews();
+      });
+
+      document.getElementById('openNewCheckModalBtn').addEventListener('click', openNewCheckModal);
+      document.getElementById('scannerScanBlankBtn').addEventListener('click', openNewCheckModal);
+      document.getElementById('tab3ScanBlankCamBtn').addEventListener('click', openNewCheckModal);
+      document.getElementById('closeNewCheckModalBtn').addEventListener('click', closeNewCheckModal);
+
+      document.getElementById('startBlankCamBtn').addEventListener('click', async () => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Tap "Snap / Upload File" to use native iPad camera.', 'amber');
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false
+          });
+          state.blankCamStream = stream;
+          const v = document.getElementById('blankCamVideo');
+          v.srcObject = stream;
+          v.classList.remove('hidden');
+          showToast('Camera active — tap "Save Check & Open Key" to snap blank sheet!', 'kelly');
+        } catch (err) {
+          showToast('Tap "Snap / Upload File" to use native iPad camera.', 'amber');
+        }
+      });
+
+      document.getElementById('blankFileSnapInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        let cnv = null;
+        if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+          const buf = await file.arrayBuffer();
+          const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+          const page = await doc.getPage(1);
+          const vp = page.getViewport({ scale: 1.5 });
+          cnv = document.createElement('canvas');
+          cnv.width = vp.width;
+          cnv.height = vp.height;
+          await page.render({ canvasContext: cnv.getContext('2d'), viewport: vp }).promise;
+        } else {
+          cnv = await loadImageFileToCanvas(file);
+        }
+        state.pendingBlankCanvas = cnv;
+        const prev = document.getElementById('blankPreviewCanvas');
+        prev.getContext('2d').drawImage(cnv, 0, 0, prev.width, prev.height);
+        e.target.value = '';
+      });
+
+      document.getElementById('confirmCreateCheckBtn').addEventListener('click', () => {
+        const title = document.getElementById('newCheckTitleInput').value.trim() || `Check #${state.exams.length + 1}`;
+        const useGeminiStrip = document.getElementById('newCheckGeminiPresetChk').checked;
+        const v = document.getElementById('blankCamVideo');
+        if (state.blankCamStream && v.readyState >= 2) {
+          const snap = document.createElement('canvas');
+          snap.width = NORM_W;
+          snap.height = NORM_H;
+          snap.getContext('2d').drawImage(v, 0, 0, NORM_W, NORM_H);
+          state.pendingBlankCanvas = snap;
+        }
+
+        const newExam = createDefaultExam('exam-' + Date.now(), title, 10);
+        if (state.pendingBlankCanvas || useGeminiStrip) {
+          newExam.customBgImage = state.pendingBlankCanvas;
+          newExam.useCustomMap = true;
+          newExam.customConfig = { ...GEMINI_STRIP_CONFIG };
+        }
+        state.exams.push(newExam);
+        state.activeExamId = newExam.id;
+        closeNewCheckModal();
+        switchTab('key');
+        renderAnswerKeyTab();
+        showToast(`Created saved check "${title}"! Paste your Gemini Key or verify pins.`, 'kelly');
+      });
+
+      // Paste Gemini Key Modal Bindings
+      document.getElementById('pasteGeminiKeyBtn').addEventListener('click', () => {
+        document.getElementById('geminiKeyTextarea').value = '';
+        document.getElementById('geminiKeyModal').classList.remove('hidden');
+      });
+      document.getElementById('closeGeminiKeyModalBtn').addEventListener('click', () => {
+        document.getElementById('geminiKeyModal').classList.add('hidden');
+      });
+      document.getElementById('cancelGeminiKeyBtn').addEventListener('click', () => {
+        document.getElementById('geminiKeyModal').classList.add('hidden');
+      });
+      document.getElementById('confirmGeminiKeyBtn').addEventListener('click', () => {
+        const raw = document.getElementById('geminiKeyTextarea').value;
+        const ok = applyGeminiKeyCodeString(raw);
+        if (!ok) {
+          showToast('Could not find answers in that text—paste the GMES-KEY|... line from Gemini.', 'amber');
+          return;
+        }
+        document.getElementById('geminiKeyModal').classList.add('hidden');
+        rescoreAllPapers();
+        renderAnswerKeyTab();
+        refreshAllViews();
+        showToast('Imported answer key, standards & reteach tips from Gemini!', 'kelly');
+      });
+
+      document.getElementById('applyGeminiPresetBtn').addEventListener('click', () => {
+        const exam = getExam();
+        exam.useCustomMap = true;
+        exam.customPins = {};
+        exam.customConfig = { ...GEMINI_STRIP_CONFIG };
+        rescoreAllPapers();
+        renderAnswerKeyTab();
+        refreshAllViews();
+        showToast('Aligned bubbles to Gemini Task Right-Side Answer Strip!', 'kelly');
+      });
+
+      document.getElementById('exportBackupBtn').addEventListener('click', () => {
+        const data = safeLocalGet(STORAGE_KEY) || getSerializableStudioPayload();
+        const blob = new Blob([data], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'GMES_Panthers_Grader_Backup.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported portable GMES Panthers backup (.json).', 'kelly');
+      });
+
+      document.getElementById('importBackupInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const text = await file.text();
+        safeLocalSet(STORAGE_KEY, text);
+        restoreStudioFromLocal();
+        renderAnswerKeyTab();
+        refreshAllViews();
+        showToast('Restored GMES Panthers classes & saved checks!', 'kelly');
+        e.target.value = '';
+      });
+
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        document.getElementById('soundLabel').textContent = state.soundEnabled ? 'Chime' : 'Muted';
+      });
+
+      document.getElementById('headerAirdropGradedBtn').addEventListener('click', () => airdropCorrectedPdf(false));
+      document.getElementById('headerPrintGradedPdfBtn').addEventListener('click', () => airprintCorrectedWorksheets(false));
+      document.getElementById('quickSamplePacketBtn').addEventListener('click', () => loadSampleDemoBatch(true));
+
+      document.getElementById('pdfUploadInput').addEventListener('change', (e) => {
+        processUploadedFiles(e.target.files, false);
+        e.target.value = '';
+      });
+      document.getElementById('downloadSampleUnmarkedGradeBtn').addEventListener('click', downloadMarkedSamplePdfForTesting);
+      document.getElementById('airdropGradedPdfBtn').addEventListener('click', () => airdropCorrectedPdf(false));
+      document.getElementById('airPrintCorrectedBtn').addEventListener('click', () => airprintCorrectedWorksheets(false));
+      document.getElementById('exportAllCorrectedPdfBtn').addEventListener('click', () => downloadCorrectedPdf(false));
+      document.getElementById('airdropInterventionPdfBtn').addEventListener('click', airdropCustomFollowUpPacket);
+      document.getElementById('airPrintInterventionPdfBtn').addEventListener('click', airprintCustomFollowUpPacket);
+      document.getElementById('topCustomFollowUpBtn').addEventListener('click', downloadCustomFollowUpPacketPdf);
+      document.getElementById('exportSinglePdfBtn').addEventListener('click', () => downloadCorrectedPdf(true));
+
+      document.getElementById('deletePaperBtn').addEventListener('click', () => {
+        const id = getSelectedPaperId();
+        if (!id) return;
+        setPapers(getPapers().filter(p => p.id !== id));
+        state.selectedPaperId = null;
+        refreshAllViews();
+      });
+
+      document.getElementById('prevPaperBtn').addEventListener('click', () => {
+        const papers = getPapers();
+        const idx = papers.findIndex(p => p.id === getSelectedPaperId());
+        if (idx > 0) {
+          state.selectedPaperId = papers[idx - 1].id;
+          renderCorrectorTab();
+        }
+      });
+
+      document.getElementById('nextPaperBtn').addEventListener('click', () => {
+        const papers = getPapers();
+        const idx = papers.findIndex(p => p.id === getSelectedPaperId());
+        if (idx >= 0 && idx < papers.length - 1) {
+          state.selectedPaperId = papers[idx + 1].id;
+          renderCorrectorTab();
+        }
+      });
+
+      document.getElementById('paperSearchInput').addEventListener('input', (e) => {
+        state.paperSearch = e.target.value;
+        renderCorrectorTab();
+      });
+      document.getElementById('paperFilterSelect').addEventListener('change', (e) => {
+        state.paperFilter = e.target.value;
+        renderCorrectorTab();
+      });
+
+      document.getElementById('annotatedCanvas').addEventListener('click', (e) => {
+        const papers = getPapers();
+        const active = papers.find(p => p.id === getSelectedPaperId());
+        if (!active) return;
+        const cnv = document.getElementById('annotatedCanvas');
+        const rect = cnv.getBoundingClientRect();
+        const y = ((e.clientY - rect.top) / rect.height) * NORM_H;
+
+        let closest = null;
+        let minDist = 28;
+        active.result.items.forEach(it => {
+          const d = Math.abs(it.bubbles[0].y - y);
+          if (d < minDist) {
+            minDist = d;
+            closest = it;
+          }
+        });
+        if (closest) {
+          const choices = getRowChoices(getExam());
+          const cur = closest.selected[0] || 'A';
+          const nextCh = choices[(choices.indexOf(cur) + 1) % choices.length];
+          overridePaperItemChoice(active, closest.qIndex, nextCh);
+        }
+      });
+
+      document.querySelectorAll('.active-wscore-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const active = getPapers().find(p => p.id === getSelectedPaperId());
+          if (!active) return;
+          active.writtenScore = Number(btn.dataset.wscore);
+          refreshAllViews();
+        });
+      });
+
+      document.getElementById('aiSuggestActiveWrittenBtn').addEventListener('click', () => {
+        const active = getPapers().find(p => p.id === getSelectedPaperId());
+        if (!active) return;
+        const pts = runLocalWrittenResponseGrader();
+        active.writtenScore = pts;
+        refreshAllViews();
+        showToast(`Applied AI rubric suggestion (${pts}/3 pts) to ${active.studentName}.`, 'kelly');
+      });
+
+      document.getElementById('openWrittenSpeedGraderBtn').addEventListener('click', () => {
+        renderWrittenSpeedGraderModal();
+        document.getElementById('writtenSpeedGraderModal').classList.remove('hidden');
+      });
+      document.getElementById('closeWrittenModalBtn').addEventListener('click', () => {
+        document.getElementById('writtenSpeedGraderModal').classList.add('hidden');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (state.activeTab !== 'corrector') return;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (e.key === 'ArrowLeft') document.getElementById('prevPaperBtn').click();
+        if (e.key === 'ArrowRight') document.getElementById('nextPaperBtn').click();
+        if (e.key.toLowerCase() === 'f') {
+          const flagged = getPapers().find(p => p.result.flaggedCount > 0 && p.id !== getSelectedPaperId());
+          if (flagged) {
+            state.selectedPaperId = flagged.id;
+            renderCorrectorTab();
+          }
+        }
+      });
+
+      document.getElementById('startCamBtn').addEventListener('click', startLiveCamera);
+      document.getElementById('stopCamBtn').addEventListener('click', stopLiveCamera);
+      document.getElementById('simScanBtn').addEventListener('click', simulateLiveDeskScan);
+      document.getElementById('clearTargetStudentBtn').addEventListener('click', () => {
+        state.targetStudentId = null;
+        renderScannerTab();
+      });
+
+      document.getElementById('offlineCameraInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const cnv = await loadImageFileToCanvas(file);
+        handleLiveCapturedCanvas(cnv);
+        e.target.value = '';
+      });
+
+      document.getElementById('dupReplaceBtn').addEventListener('click', () => {
+        const pending = state.pendingDuplicatePaper;
+        if (pending) {
+          setPapers(getPapers().filter(p => p.studentId !== pending.studentId));
+          commitScannedPaper(pending);
+          state.pendingDuplicatePaper = null;
+        }
+        document.getElementById('duplicateScanModal').classList.add('hidden');
+      });
+
+      document.getElementById('dupKeepBothBtn').addEventListener('click', () => {
+        if (state.pendingDuplicatePaper) {
+          commitScannedPaper(state.pendingDuplicatePaper);
+          state.pendingDuplicatePaper = null;
+        }
+        document.getElementById('duplicateScanModal').classList.add('hidden');
+      });
+
+      document.getElementById('examTitleInput').addEventListener('input', (e) => {
+        getExam().title = e.target.value;
+        refreshAllViews();
+      });
+
+      document.getElementById('examQCountSelect').addEventListener('change', (e) => {
+        const exam = getExam();
+        const nextCount = Number(e.target.value);
+        exam.qCount = nextCount;
+        exam.problems = createDefaultProblemBank(nextCount);
+        for (let q = 0; q < nextCount; q++) {
+          if (!exam.keys[q]) exam.keys[q] = ['B'];
+          if (exam.weights[q] === undefined) exam.weights[q] = 1;
+        }
+        rescoreAllPapers();
+        renderAnswerKeyTab();
+        refreshAllViews();
+      });
+
+      document.getElementById('examSchemaSelect').addEventListener('change', (e) => {
+        const exam = getExam();
+        exam.schema = e.target.value;
+        const valid = getRowChoices(exam);
+        for (let q = 0; q < exam.qCount; q++) {
+          if (!valid.includes((exam.keys[q] || [])[0])) exam.keys[q] = [valid[0]];
+        }
+        rescoreAllPapers();
+        renderAnswerKeyTab();
+        refreshAllViews();
+      });
+
+      document.getElementById('examDotsSelect').addEventListener('change', (e) => {
+        getExam().dots = e.target.value;
+        refreshAllViews();
+      });
+
+      document.getElementById('examWrittenBoxSelect').addEventListener('change', (e) => {
+        getExam().writtenBox = e.target.value;
+        refreshAllViews();
+      });
+
+      document.getElementById('frontLoadMathInput').addEventListener('change', (e) => {
+        frontLoadMathWorksheetFile(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      document.getElementById('autoKeyUploadInput').addEventListener('change', (e) => {
+        processUploadedFiles(e.target.files, true);
+        e.target.value = '';
+      });
+
+      document.getElementById('randomizeKeyBtn').addEventListener('click', () => {
+        const exam = getExam();
+        const pattern = ['B', 'D', 'A', 'C', 'B', 'C', 'A', 'D', 'B', 'A'];
+        for (let q = 0; q < exam.qCount; q++) {
+          const choices = getRowChoices(exam);
+          const pick = pattern[q % pattern.length];
+          exam.keys[q] = [choices.includes(pick) ? pick : choices[0]];
+        }
+        rescoreAllPapers();
+        renderAnswerKeyTab();
+        refreshAllViews();
+        showToast('Applied balanced answer key.', 'kelly');
+      });
+
+      document.getElementById('allAKeyBtn').addEventListener('click', () => {
+        const exam = getExam();
+        for (let q = 0; q < exam.qCount; q++) {
+          const choices = getRowChoices(exam);
+          exam.keys[q] = [choices.includes('B') ? 'B' : choices[0]];
+        }
+        rescoreAllPapers();
+        renderAnswerKeyTab();
+        refreshAllViews();
+      });
+
+      document.getElementById('downloadBlankPdfBtn').addEventListener('click', downloadBlankStudentPdf);
+      document.getElementById('downloadRosterPdfBtn').addEventListener('click', downloadPreNamedRosterPdf);
+      document.getElementById('downloadAnswerKeyPdfBtn').addEventListener('click', downloadTeacherKeyPdf);
+      document.getElementById('downloadCalibrationPdfBtn').addEventListener('click', downloadCalibrationTestPdf);
+
+      document.getElementById('customMapActiveChk').addEventListener('change', (e) => {
+        getExam().useCustomMap = e.target.checked;
+        document.getElementById('customSlidersPanel').classList.toggle('hidden', !e.target.checked);
+        rescoreAllPapers();
+        refreshAllViews();
+      });
+
+      document.getElementById('clickToPinModeChk').addEventListener('change', (e) => {
+        state.clickToPinMode = e.target.checked;
+        renderTemplatePreview();
+      });
+
+      document.getElementById('pinTargetQSelect').addEventListener('change', (e) => {
+        state.pinTargetQ = Number(e.target.value);
+        document.getElementById('pinTargetQLabel').textContent = String(state.pinTargetQ + 1);
+      });
+
+      document.getElementById('copySpacingNextBtn').addEventListener('click', () => {
+        const exam = getExam();
+        const pins = exam.customPins || {};
+        if (!pins[0] || !pins[1]) {
+          showToast('Pin Q1 and Q2 on the preview first so spacing can be copied down.', 'amber');
+          return;
+        }
+        const dx = pins[1].x - pins[0].x;
+        const dy = pins[1].y - pins[0].y;
+        for (let q = 2; q < exam.qCount; q++) {
+          exam.customPins[q] = { x: pins[0].x + dx * q, y: pins[0].y + dy * q };
+        }
+        rescoreAllPapers();
+        refreshAllViews();
+        showToast('Copied Q1→Q2 bubble spacing down to all remaining questions.', 'kelly');
+      });
+
+      document.getElementById('templatePreviewCanvas').addEventListener('click', (e) => {
+        const exam = getExam();
+        if (!exam.useCustomMap || !state.clickToPinMode) return;
+        const cnv = document.getElementById('templatePreviewCanvas');
+        const rect = cnv.getBoundingClientRect();
+        const x = Math.round(((e.clientX - rect.left) / rect.width) * NORM_W);
+        const y = Math.round(((e.clientY - rect.top) / rect.height) * NORM_H);
+
+        if (!exam.customPins) exam.customPins = {};
+        exam.customPins[state.pinTargetQ] = { x, y };
+        const pinnedNum = state.pinTargetQ + 1;
+        state.pinTargetQ = Math.min(exam.qCount - 1, state.pinTargetQ + 1);
+        document.getElementById('pinTargetQSelect').value = String(state.pinTargetQ);
+        document.getElementById('pinTargetQLabel').textContent = String(state.pinTargetQ + 1);
+        rescoreAllPapers();
+        refreshAllViews();
+        showToast(`Pinned Q${pinnedNum} bubbles on worksheet.`, 'kelly');
+      });
+
+      ['custXSlider', 'custYSlider', 'custRowGapSlider', 'custColGapSlider'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          const exam = getExam();
+          exam.customConfig.leftPct = Number(document.getElementById('custXSlider').value);
+          exam.customConfig.topPct = Number(document.getElementById('custYSlider').value);
+          exam.customConfig.rowGap = Number(document.getElementById('custRowGapSlider').value);
+          exam.customConfig.colGap = Number(document.getElementById('custColGapSlider').value);
+          rescoreAllPapers();
+          refreshAllViews();
+        });
+      });
+
+      document.getElementById('customBgPdfInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        let cnv = null;
+        if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+          const buf = await file.arrayBuffer();
+          const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+          const page = await doc.getPage(1);
+          const vp = page.getViewport({ scale: 1.6 });
+          cnv = document.createElement('canvas');
+          cnv.width = vp.width;
+          cnv.height = vp.height;
+          await page.render({ canvasContext: cnv.getContext('2d'), viewport: vp }).promise;
+        } else {
+          cnv = await loadImageFileToCanvas(file);
+        }
+        const exam = getExam();
+        exam.customBgImage = cnv;
+        exam.useCustomMap = true;
+        document.getElementById('customMapActiveChk').checked = true;
+        document.getElementById('customSlidersPanel').classList.remove('hidden');
+        refreshAllViews();
+        showToast(`Loaded "${file.name}" into Any-PDF Visual Mapper.`, 'kelly');
+        e.target.value = '';
+      });
+
+      document.getElementById('saveCustomLayoutBtn').addEventListener('click', () => {
+        const exam = getExam();
+        const layoutName = `${exam.title} Layout #${state.savedLayouts.length + 1}`;
+        state.savedLayouts.push({
+          name: layoutName,
+          config: { ...exam.customConfig },
+          pins: JSON.parse(JSON.stringify(exam.customPins || {}))
+        });
+        renderSavedLayoutsDropdown();
+        autoSaveStudioToLocal();
+        showToast(`Saved reusable layout template "${layoutName}".`, 'kelly');
+      });
+
+      document.getElementById('savedLayoutSelect').addEventListener('change', (e) => {
+        if (e.target.value === '') return;
+        const tpl = state.savedLayouts[Number(e.target.value)];
+        if (!tpl) return;
+        const exam = getExam();
+        exam.useCustomMap = true;
+        exam.customConfig = { ...tpl.config };
+        exam.customPins = JSON.parse(JSON.stringify(tpl.pins || {}));
+        document.getElementById('customMapActiveChk').checked = true;
+        document.getElementById('customSlidersPanel').classList.remove('hidden');
+        rescoreAllPapers();
+        refreshAllViews();
+        showToast(`Applied layout template "${tpl.name}".`, 'kelly');
+      });
+
+      document.getElementById('resetStandardSheetBtn').addEventListener('click', () => {
+        const exam = getExam();
+        exam.useCustomMap = false;
+        exam.customPins = {};
+        state.clickToPinMode = false;
+        document.getElementById('customMapActiveChk').checked = false;
+        document.getElementById('clickToPinModeChk').checked = false;
+        document.getElementById('customSlidersPanel').classList.add('hidden');
+        rescoreAllPapers();
+        refreshAllViews();
+        showToast('Switched back to standard GMES Panthers 4-corner sheet.', 'kelly');
+      });
+
+      document.getElementById('tab4AirdropInterventionBtn').addEventListener('click', airdropCustomFollowUpPacket);
+      document.getElementById('tab4AirprintInterventionBtn').addEventListener('click', airprintCustomFollowUpPacket);
+      document.getElementById('printCustomFollowUpPdfBtn').addEventListener('click', downloadCustomFollowUpPacketPdf);
+      document.getElementById('printFeedbackSlipsBtn').addEventListener('click', downloadFourUpFeedbackSlipsPdf);
+      document.getElementById('airdropCsvBtn').addEventListener('click', airdropGradebookCsv);
+
+      document.getElementById('openBulkRosterModalBtn').addEventListener('click', () => {
+        document.getElementById('bulkRosterTextarea').value = getRoster().map(s => s.name).join('\n');
+        document.getElementById('bulkRosterModal').classList.remove('hidden');
+      });
+      document.getElementById('closeBulkRosterModalBtn').addEventListener('click', () => document.getElementById('bulkRosterModal').classList.add('hidden'));
+      document.getElementById('cancelBulkRosterBtn').addEventListener('click', () => document.getElementById('bulkRosterModal').classList.add('hidden'));
+      document.getElementById('confirmBulkRosterBtn').addEventListener('click', () => {
+        const lines = document.getElementById('bulkRosterTextarea').value
+          .split(/\r?\n/)
+          .map(l => l.trim())
+          .filter(Boolean);
+        if (!lines.length) return;
+        const replace = document.getElementById('bulkReplaceChk').checked;
+        const current = replace ? [] : [...getRoster()];
+        let nextId = current.reduce((m, s) => Math.max(m, s.id), 0) + 1;
+        lines.forEach(name => current.push({ id: nextId++, name }));
+        getActiveClass().roster = current;
+        document.getElementById('bulkRosterModal').classList.add('hidden');
+        refreshAllViews();
+        showToast(`Imported ${lines.length} Panther students into roster.`, 'kelly');
+      });
+
+      function addSingleStudentFromInput() {
+        const inp = document.getElementById('newStudentNameInput');
+        const name = inp.value.trim();
+        if (!name) return;
+        const roster = getRoster();
+        const nextId = roster.reduce((m, s) => Math.max(m, s.id), 0) + 1;
+        roster.push({ id: nextId, name });
+        inp.value = '';
+        refreshAllViews();
+        showToast(`Added ${name} (#${String(nextId).padStart(2, '0')}) to roster.`, 'kelly');
+      }
+      document.getElementById('addStudentBtn').addEventListener('click', addSingleStudentFromInput);
+      document.getElementById('newStudentNameInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addSingleStudentFromInput();
+        }
+      });
+
+      document.getElementById('copyScoresBtn').addEventListener('click', () => {
+        const papers = getPapers();
+        const rows = ['Student ID\tStudent Name\tMC Score\tWritten\tTotal %\tMissed'];
+        getRoster().forEach(st => {
+          const p = papers.find(x => x.studentId === st.id);
+          const combo = p ? getCombinedPaperScore(p) : null;
+          const missed = p ? p.result.items.filter(i => i.status !== 'correct').map(i => `Q${i.qIndex + 1}`).join(', ') : '';
+          rows.push(`${st.id}\t${st.name}\t${combo ? `${combo.mcEarned}/${combo.mcTotal}` : ''}\t${combo && combo.hasWritten ? `${combo.wEarned}/3` : ''}\t${combo ? `${combo.percent}%` : ''}\t${missed}`);
+        });
+        const ta = document.createElement('textarea');
+        ta.value = rows.join('\n');
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Copied gradebook table to clipboard — paste straight into Google Sheets or Skyward!', 'kelly');
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const csvText = buildGradebookCsvString();
+        const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `GMES_Panthers_${slugify(getExam().title)}_Grades.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded spreadsheet CSV file.', 'kelly');
+      });
+
+      document.getElementById('aiStudentTextInput').addEventListener('input', runLocalWrittenResponseGrader);
+      document.getElementById('aiRubricInput').addEventListener('input', runLocalWrittenResponseGrader);
+      document.querySelectorAll('.ai-sample-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const samples = {
+            strong: 'When you heat the saltwater, the water evaporates into vapor gas and leaves the solid salt crystals behind in the pan. The total mass stays the same and is not lost.',
+            partial: 'Heating the cup makes the water evaporate into a gas so only the solid salt stays behind at the bottom.',
+            misconception: 'When the saltwater boils, the water disappears into thin air so the mass is lost and only salt is left.'
+          };
+          document.getElementById('aiStudentTextInput').value = samples[btn.dataset.aisample] || samples.strong;
+          runLocalWrittenResponseGrader();
+        });
+      });
+    }
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) window.lucide.createIcons();
+      restoreStudioFromLocal();
+      bindEvents();
+      renderSavedLayoutsDropdown();
+      renderAnswerKeyTab();
+      loadSampleDemoBatch(false);
+      drawCameraStandbyPoster();
+      runLocalWrittenResponseGrader();
+    });
+  </script>
+</body>
+</html>
